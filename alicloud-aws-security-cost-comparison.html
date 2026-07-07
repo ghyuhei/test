@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alibaba Cloud ネイティブ機能 vs AWS — セキュリティ&コスト比較 (2026-07)</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1a1a2e; --muted: #5c6370; --border: #d8dce3;
+    --accent: #ff6a00; --accent2: #0b6cff;
+    --th-bg: #f2f4f8; --row-alt: #fafbfc;
+    --ok: #0a7d33; --ng: #c22f2f; --warn: #9a6700;
+    --ok-bg: #e8f5ec; --ng-bg: #fbeaea; --warn-bg: #fff4d6;
+    --code-bg: #f0f2f5; --card-bg: #f8f9fb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161c; --fg: #e4e6eb; --muted: #9aa1ad; --border: #333945;
+      --accent: #ff8a3d; --accent2: #5b9dff;
+      --th-bg: #1e222b; --row-alt: #191c24;
+      --ok: #5dd48a; --ng: #ff8080; --warn: #ffd166;
+      --ok-bg: #12301c; --ng-bg: #3a1a1a; --warn-bg: #3a2f10;
+      --code-bg: #21252e; --card-bg: #1a1e26;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+         background: var(--bg); color: var(--fg); line-height: 1.65; font-size: 15px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 1.55rem; border-bottom: 3px solid var(--accent); padding-bottom: 10px; margin: 8px 0 4px; }
+  h2 { font-size: 1.25rem; margin: 44px 0 8px; padding: 6px 12px; border-left: 5px solid var(--accent); background: var(--card-bg); border-radius: 0 6px 6px 0; }
+  h3 { font-size: 1.05rem; margin: 28px 0 6px; color: var(--accent2); }
+  p, li { color: var(--fg); }
+  .meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 18px; }
+  .note { background: var(--warn-bg); border: 1px solid var(--warn); border-radius: 8px; padding: 10px 14px; margin: 14px 0; font-size: 0.9rem; }
+  .fixed { background: var(--ok-bg); border: 1px solid var(--ok); border-radius: 8px; padding: 10px 14px; margin: 14px 0; font-size: 0.9rem; }
+  .tablebox { overflow-x: auto; margin: 10px 0 22px; border: 1px solid var(--border); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: 0.87rem; }
+  th { background: var(--th-bg); text-align: left; padding: 9px 10px; border-bottom: 2px solid var(--border); white-space: nowrap; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:nth-child(even) td { background: var(--row-alt); }
+  tr:last-child td { border-bottom: none; }
+  td.svc { font-weight: 600; white-space: nowrap; }
+  td.svc .cn { display: block; font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+  td.aws { white-space: normal; color: var(--accent2); font-weight: 500; }
+  .can { color: var(--ok); font-weight: 700; }
+  .cant { color: var(--ng); font-weight: 700; }
+  .badge { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 1px 8px; border-radius: 10px; margin-left: 6px; vertical-align: 1px; }
+  .b-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
+  .b-new { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); }
+  code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; font-size: 0.85em; font-family: "SFMono-Regular", Consolas, Menlo, monospace; }
+  ul { margin: 6px 0 14px; padding-left: 22px; }
+  a { color: var(--accent2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .toc { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin: 18px 0; }
+  .toc a { display: inline-block; margin: 2px 12px 2px 0; font-size: 0.9rem; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 14px 0; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
+  .card h4 { margin: 2px 0 8px; font-size: 0.95rem; }
+  .card ul { margin: 0; font-size: 0.87rem; }
+  .src { font-size: 0.8rem; color: var(--muted); }
+  .src ul { columns: 2; column-gap: 32px; }
+  @media (max-width: 760px) { .src ul { columns: 1; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Alibaba Cloud ネイティブ機能 × AWS 比較 — セキュリティ &amp; コスト</h1>
+<p class="meta">作成: 2026-07-05 ｜ 更新: 2026-07-07 (複数回の公式ドキュメント再確認を反映) ｜ 公式ドキュメント (alibabacloud.com / help.aliyun.com) で検証済み ｜ ⚠️ 印は要再確認項目</p>
+
+<div class="note">
+<strong>前提の注意 (最重要):</strong> Alibaba Cloud は <strong>中国サイト (aliyun.com) と国際サイト (alibabacloud.com) で機能提供範囲が異なる</strong>。本資料は国際サイト基準。エディション構成・価格は改定が頻繁なため、契約判断前にコンソール実機で確認すること。また「誤りゼロ」は原理的に保証できないため、不確実な箇所は ⚠️ を付けて明示している。
+</div>
+
+<div class="fixed">
+<strong>ファクトチェックで確定した主要な訂正・追加:</strong>
+<ul>
+  <li><strong>RAM Access Analyzer は存在する</strong> — 「IAM Access Analyzer 相当なし」は誤り。未使用権限検出・過剰権限検出・外部アクセス識別・権限監査を提供 (Resource Directory 横断も可)。</li>
+  <li><strong>VPC Traffic Mirroring は存在する</strong> — ENI 単位のミラーリング (IPv4、同一アカウント・同一リージョン内クロス VPC 可)。</li>
+  <li><strong>Reachability Analyzer 相当は存在する</strong> — Network Intelligence Service (NIS) の到達性分析/パス分析 (ホップ単位、構成ベース解析)。</li>
+  <li><strong>コスト分析に時間単位 (Hour) 粒度がある</strong> — 「日次のみ」は誤り。Hour 粒度は直近 14 日まで (AWS Cost Explorer の hourly も既定 14 日で実質同等)。</li>
+  <li><strong>FOCUS 1.0 エクスポートは招待制プレビューで提供中</strong> — 標準化課金データ (FinOps FOCUS™) を OSS に出力可能。</li>
+  <li><strong>ActionTrail はデータイベントを一部サポート</strong> — Inner-ActionTrail 機能で OSS 等の操作ログ (データプレーン) を SLS に準リアルタイム転送可能。「管理イベントのみ」は言い過ぎ。ただし CloudTrail のデータイベント (S3/Lambda/DynamoDB 等) より対象は狭い。</li>
+  <li><strong>ActionTrail Insights は存在する</strong> — 「CloudTrail Insights 相当なし」は誤り。ApiCallRateInsight / ApiErrorRateInsight / IpInsight / AkInsight / PolicyChangeInsight / PasswordChangeInsight / TrailConcealmentInsight の 7 種を数理モデルで自動検知。IP 異常・AK 異常・証跡隠蔽検知は CloudTrail Insights より検知タイプが多い。</li>
+  <li><strong>Cloud Firewall にマルチアカウント一元管理はある</strong> — Resource Directory の信頼サービス + 委任管理者アカウントで、複数メンバーのインターネット向け資産/VPC を集中管理 (ポリシー設定・トラフィック分析・IPS・ログ監査)。残る差分は「WAF/SG/DDoS を跨ぐ」Firewall Manager 型のクロス製品管理。</li>
+  <li><strong>Advisor はライトサイジング推奨を持つ</strong> — ECS/ACK Pod の使用率分析からインスタンスタイプ変更・Pod リソース上限を月間削減見込み付きで推奨。約 300 ルール・21 製品対応、閾値/サンプリング比率はルール編集で調整可。「right-sizing なし」は言い過ぎ (ML の深さとメモリメトリクス活用は Compute Optimizer が上 ⚠️)。</li>
+  <li><strong>Cloud Backup に不可変バックアップはある</strong> — WORM ベースの immutable backup (バックアップヴォールト) / immutable archive (アーカイブヴォールト)。保持期間中は権限に関わらず変更・削除不可、<strong>一度有効化すると無効化できない</strong> — AWS Backup Vault Lock (Compliance mode) 相当は存在する。</li>
+  <li><strong>SASE 製品を確認</strong> — Alibaba には ZTNA/SWG/CASB/FWaaS/SD-WAN を統合した SASE 製品がある (AWS に統合 SASE はなく Verified Access = ZTNA のみ)。</li>
+  <li><strong>機密コンピューティングは過小評価しない</strong> — SGX 2.0 (プロセスレベル TEE) + TDX 機密 VM (リモートアテステーション対応) + 独自 Enclave (EVM ≈ Nitro Enclaves 型) + 自社開発 Ali-PRoT ハードウェアセキュリティチップ。TEE の選択肢はむしろ AWS より広い。</li>
+  <li><strong>OSS 保持ポリシー (BucketWorm) を確認</strong> — S3 Object Lock 相当のバケットレベル WORM。保持期間 1 日〜70 年、root 含む全ユーザーが削除不可、延長のみ可、LegalHold あり。SEC/FINRA 準拠。</li>
+  <li><strong>Tag Policy は作成時ブロックまで可能</strong> — RD モードで Root/フォルダへの継承付きアタッチ、AWS 同系の継承演算子 (@@assign 等) に加え、<strong>事前インターセプト (強検証)</strong> で非準拠タグのリソース作成を作成時にブロック可能 — AWS のタグポリシーはレポートのみで作成時ブロックには SCP 併用が必要。ここは Alibaba 優位。</li>
+  <li><strong>KMS マルチリージョンはAWSと方式が違う</strong> — AWS 型の「同一キー ID のマネージドレプリカキー」はないが、Encryption SDK のマルチリージョン CMK パターン (RDS/OSS のクロスリージョン複製向け) とインスタンスのバックアップ/リストアによるキー移行は存在する。</li>
+  <li><strong>Cost Anomaly Detection は実用水準</strong> — 感度スライダー + 履歴ベース閾値、アラート条件はコスト影響額 or 重大度 (Minor〜Very Critical) で設定、Critical 以上は<strong>発生から最短 9 時間で早期アラート</strong>。機能自体は AWS と十分比較可能な水準。</li>
+  <li><strong>Cloud Governance Center は Control Tower 相当の中核機能を持つ</strong> — 「マネージド Landing Zone サービスなし」は誤り。ブループリントテンプレートによる Landing Zone 展開、<strong>Account Factory (ベースライン付きアカウント量産)</strong>、Cloud Config 保護ルールによるガードレール、RD 統合を提供するマネージドサービス。</li>
+  <li><strong>Managed HSM は中国外リージョンで FIPS 140-2 Level 3 検証済み</strong> — FIPS 認証範囲を曖昧にした旧表現を修正。中国本土外では FIPS 140-2 L3 承認モードのみで運用 + PCI DSS。</li>
+  <li><strong>HBR はクロスアカウント集中バックアップに対応</strong> — RD 管理アカウント/委任管理者からメンバーのリソースを一元バックアップ・リストア可能 (RD ベースと RAM ロール引受ベースの 2 方式)。「組織横断管理が弱い」は言い過ぎ。</li>
+  <li><strong>CDN エッジ WAF は Secure DCDN として提供</strong> — Secure DCDN (Edge Security Acceleration) が 3,200+ エッジノードで WAF/DDoS/Bot 管理を統合提供 (リソースプラン課金の別 SKU)。</li>
+</ul>
+</div>
+
+<div class="toc">
+<strong>目次:</strong>
+<a href="#sec1">1. ID・アクセス管理</a>
+<a href="#sec2">2. 監査・構成管理</a>
+<a href="#sec3">3. 脅威検知・CWPP/CSPM</a>
+<a href="#sec4">4. ネットワークセキュリティ</a>
+<a href="#sec5">5. データ保護・暗号化</a>
+<a href="#sec6">6. 片方にしかない機能</a>
+<a href="#sec7">7. コスト管理</a>
+<a href="#sec8">8. 実務チェックリスト</a>
+<a href="#sec9">9. 出典</a>
+</div>
+
+<h2 id="sec1">1. ID・アクセス管理 (IAM 系)</h2>
+<div class="tablebox"><table>
+<tr><th style="width:15%">Alibaba 機能</th><th style="width:18%">AWS 対応機能</th><th style="width:34%"><span class="can">できること</span></th><th style="width:33%"><span class="cant">できないこと / 弱み</span></th></tr>
+<tr>
+  <td class="svc">RAM<span class="cn">访问控制</span></td>
+  <td class="aws">IAM</td>
+  <td>ユーザー/グループ/ロール、STS 一時認証、IAM とほぼ同じ JSON ポリシー文法 (Action/Resource/Condition)、サービスロール、MFA 強制、AK 監査</td>
+  <td>アイデンティティ単位の <strong>Permissions Boundary なし</strong> (境界は RD の Control Policy でアカウント単位のみ)。Condition キーの網羅性が IAM より狭い。ポリシー自動生成 (CloudTrail ベースの policy generation) なし ⚠️</td>
+</tr>
+<tr>
+  <td class="svc">RAM Access Analyzer<span class="cn">访问分析</span></td>
+  <td class="aws">IAM Access Analyzer</td>
+  <td><span class="badge b-new">訂正で追加</span> 未使用権限・過剰権限の継続検出 (アカウント/RD 横断)、外部アクセスの識別、サービス単位の最終アクセス日時 (権限監査)、是正提案 (ポリシー置換/デタッチ推奨)</td>
+  <td>AWS のカスタムポリシーチェック (静的検証 API)・unused access のきめ細かいアクションレベル分析の成熟度は AWS が先行 ⚠️。外部アクセス分析の対象リソースタイプは AWS より少ない ⚠️</td>
+</tr>
+<tr>
+  <td class="svc">Cloud SSO</td>
+  <td class="aws">IAM Identity Center</td>
+  <td>SAML 2.0 / SCIM で Entra ID・Okta 連携、アクセス構成 (≈ Permission Set) を RD メンバーに一括割当</td>
+  <td>事前定義アプリ統合カタログが小さい。分析系サービスへの trusted identity propagation 相当なし</td>
+</tr>
+<tr>
+  <td class="svc">Resource Directory + Control Policy<span class="cn">资源目录 + 管控策略</span></td>
+  <td class="aws">Organizations + SCP</td>
+  <td>マルチアカウントツリー (フォルダ ≈ OU)、SCP とほぼ同等の Deny ガードレール、委任管理者、招待/新規作成。<span class="badge b-new">訂正</span> <strong>Tag Policy (RD モード)</strong>: Root/フォルダ継承 + AWS 同系の継承演算子に加え、<strong>事前インターセプト (強検証) で非準拠タグのリソース作成を作成時にブロック</strong> — AWS タグポリシー (レポートのみ、ブロックは SCP 併用) より強い</td>
+  <td><strong>RCP (Resource Control Policy) 相当なし</strong>。宣言型ポリシー相当なし。事前インターセプトの対象はタグポリシー定義済みタグのみ・対応製品に限定 ⚠️</td>
+</tr>
+<tr>
+  <td class="svc">Cloud Governance Center<span class="cn">云治理中心</span></td>
+  <td class="aws">Control Tower</td>
+  <td><span class="badge b-new">訂正で追加</span> マネージド Landing Zone: ブループリントテンプレートでマルチアカウント環境を自動構築、<strong>Account Factory</strong> (ベースライン設定付きアカウント量産)、Cloud Config 保護ルールによる<strong>ガードレール一元設定</strong> (CGC 作成の基盤構成の変更を防止)、RD のマルチアカウント管理を統合</td>
+  <td>Control Tower の<strong>ドリフト検知・修復の成熟度</strong>には及ばない ⚠️。ガードレールカタログ (proactive/detective/preventive の 3 系統・数百種) は AWS が厚い。国際サイトでの提供リージョン/機能差は導入前に公式ページで確認する ⚠️</td>
+</tr>
+<tr>
+  <td class="svc">IDaaS / EIAM</td>
+  <td class="aws">Amazon Cognito (近似)</td>
+  <td>従業員/顧客 ID 基盤、SSO ポータル、MFA</td>
+  <td>アプリ開発 SDK への統合の深さは Cognito が上。エンタープライズ SSO 製品の色が強い</td>
+</tr>
+</table></div>
+
+<h2 id="sec2">2. 監査・構成管理</h2>
+<div class="tablebox"><table>
+<tr><th style="width:15%">Alibaba 機能</th><th style="width:18%">AWS 対応機能</th><th style="width:34%"><span class="can">できること</span></th><th style="width:33%"><span class="cant">できないこと / 弱み</span></th></tr>
+<tr>
+  <td class="svc">ActionTrail<span class="cn">操作审计</span></td>
+  <td class="aws">CloudTrail</td>
+  <td>管理イベント全記録、コンソールで <strong>90 日無料検索</strong>、RD 経由のマルチアカウント Trail、OSS / SLS への配信、<span class="badge b-new">訂正</span> <strong>Inner-ActionTrail</strong> で OSS 等の操作ログ (データイベント) を SLS へ準リアルタイム転送。<span class="badge b-new">訂正</span> <strong>Insights イベント</strong> (CloudTrail Insights 相当): API 呼出量/エラー率に加え <strong>IP 異常・AccessKey 異常・ポリシー変更・パスワード変更・証跡隠蔽の 7 タイプ</strong>を数理モデルで自動検知 — 検知タイプ数は CloudTrail Insights (2 タイプ) より多い</td>
+  <td>データイベント対象サービスが CloudTrail (S3 オブジェクト/Lambda 呼出/DynamoDB 項目等) より狭い。<strong>CloudTrail Lake 相当なし</strong> (年単位 SQL 検索は SLS で自作)。Insights は有効化後 24 時間以上経たないと初回イベントが出ない</td>
+</tr>
+<tr>
+  <td class="svc">Cloud Config<span class="cn">配置审计</span></td>
+  <td class="aws">AWS Config</td>
+  <td>リソースインベントリ・構成変更タイムライン、マネージド+カスタムルール (Function Compute)、コンプライアンスパック (CIS / 等保2.0 MLPS / ISO 27001)、RD 集約、自動修復</td>
+  <td>マネージドルール数・対応リソースタイプが AWS Config (400+) より少ない。組織横断の高度なクエリの成熟度が低い ⚠️。Conformance Pack エコシステムが薄い</td>
+</tr>
+<tr>
+  <td class="svc">SLS Log Audit Service<span class="cn">日志审计</span></td>
+  <td class="aws">(部分的に) Security Lake + CloudWatch Logs 集約</td>
+  <td>マルチアカウントの各種クラウド製品ログ (ActionTrail/OSS/SLB/WAF 等) を SLS に中央集約する定型機能。強力なクエリ/アラート/ダッシュボード</td>
+  <td>OCSF のようなオープン標準スキーマではない (SLS 独自)。サードパーティ SIEM エコシステム連携は Security Lake より弱い</td>
+</tr>
+</table></div>
+
+<h2 id="sec3">3. 脅威検知・CWPP / CSPM</h2>
+<p>最大のアーキテクチャ差: <strong>AWS = エージェントレスの小さな専用サービス群 + 集約層</strong> (GuardDuty / Inspector / Security Hub / Detective)、<strong>Alibaba = エージェント中心の統合製品 1 つ</strong> (Security Center、エディション制: Basic → Anti-virus → Advanced → Enterprise → Ultimate)。</p>
+<div class="tablebox"><table>
+<tr><th style="width:15%">Alibaba 機能</th><th style="width:18%">AWS 対応機能</th><th style="width:34%"><span class="can">できること</span></th><th style="width:33%"><span class="cant">できないこと / 弱み</span></th></tr>
+<tr>
+  <td class="svc">Security Center<span class="cn">云安全中心</span></td>
+  <td class="aws">GuardDuty + Inspector + Security Hub (+ EDR 領域は AWS に該当なし)</td>
+  <td><strong>検知だけでなく防御・修復まで実行</strong>: ランサムウェア対策 (おとりファイル+ロールバック)、ウイルス隔離、Web 改ざん防止、<strong>ワンクリックパッチ適用</strong> (Inspector は検出のみ、AWS は SSM Patch Manager が別途必要)。コンテナイメージスキャン、K8s ランタイム脅威検知。CSPM (クラウド設定チェック)。<strong>エージェントレススキャン + マルチクラウド対応 (Azure サーバー等)</strong> が 2026 年時点で拡充中</td>
+  <td><strong>制御プレーン/ネットワークテレメトリの検知は GuardDuty が上</strong> (CloudTrail・VPC Flow・DNS・S3 データイベント・EKS 監査ログ・RDS ログイン等を ML でエージェントレス解析)。Security Center の強みはエージェント導入が前提。<strong>Security Hub 的なオープン findings 標準 (ASFF) と 100+ パートナー連携なし</strong>。<strong>Detective 相当 (調査グラフ) なし</strong>。準拠標準が中国中心 (等保が第一級、NIST/FedRAMP 系パックは薄い)。無料 Basic 版は検出範囲がごく限定的</td>
+</tr>
+<tr>
+  <td class="svc">Managed Security Service<span class="cn">安全管家</span></td>
+  <td class="aws">(該当なし — AWS はパートナー MSSP)</td>
+  <td>Alibaba 自身によるセキュリティ運用代行・インシデント対応支援 (有償)</td>
+  <td>国際リージョンでの提供メニューは中国より限定的 ⚠️</td>
+</tr>
+</table></div>
+
+<h2 id="sec4">4. ネットワークセキュリティ</h2>
+<div class="tablebox"><table>
+<tr><th style="width:15%">Alibaba 機能</th><th style="width:18%">AWS 対応機能</th><th style="width:34%"><span class="can">できること</span></th><th style="width:33%"><span class="cant">できないこと / 弱み</span></th></tr>
+<tr>
+  <td class="svc">Cloud Firewall<span class="cn">云防火墙</span></td>
+  <td class="aws">Network Firewall + Route 53 DNS Firewall (部分)</td>
+  <td>SaaS 型ターンキー FW: <strong>インターネット境界 (南北)・VPC 間 (東西)・NAT 境界</strong> を一括カバー。<strong>組込み IPS + Alibaba 脅威インテリジェンス</strong> (ルールを書かずトグルで有効化)、アウトバウンドのドメインベース egress 制御。EIP に直接フックするためルーティング変更不要で導入が非常に楽。<span class="badge b-new">訂正</span> <strong>RD 委任管理者によるマルチアカウント一元管理</strong> (メンバー横断のポリシー設定・トラフィック分析・IPS・ログ監査を集中実行)</td>
+  <td>Suricata 互換のような自由なカスタム DPI ルール記述は不可 (AWS NF が柔軟)。マルチアカウント管理は Cloud Firewall 自製品内に限られ、<strong>WAF/SG/DDoS も跨いで統制する Firewall Manager 型のクロス製品管理はなし</strong>。TLS インスペクションは専用 NGFW アプライアンスに劣る</td>
+</tr>
+<tr>
+  <td class="svc">WAF 3.0<span class="cn">Web应用防火墙</span></td>
+  <td class="aws">AWS WAF (+ Shield の L7 部分)</td>
+  <td>Alibaba がメンテするマネージドルール (SQLi/XSS/WebShell)、<strong>Bot 管理・CC 攻撃 (HTTP flood) 対策・API 発見/API セキュリティが標準装備</strong> (AWS では有償アドオン or 自作)。CNAME プロキシ方式と ALB/MSE 透過統合の両対応</td>
+  <td>AWS WAF のようなプログラマブルなルール言語 (rate-based + ラベル + 正規表現の組合せ、IaC 統合) は弱い。多機能が上位エディション (Pro/Business/Enterprise) にゲートされる料金体系。<span class="badge b-new">確定</span> エッジ側は <strong>Secure DCDN (Edge Security Acceleration)</strong> が別 SKU として WAF/DDoS/Bot 管理を 3,200+ エッジノードで提供 (リソースプラン課金) — AWS の CloudFront+WAF 一体利用と構図は同等だが契約は分かれる</td>
+</tr>
+<tr>
+  <td class="svc">Anti-DDoS<span class="cn">Basic / Origin / Pro (中国) / Premium (国際)</span></td>
+  <td class="aws">Shield Standard / Shield Advanced</td>
+  <td>Basic は無料・常時有効 (≈ Shield Standard)。Origin は既存 IP のままスクラビング容量拡張、Pro/Premium はプロキシ型スクラビングセンターで大容量緩和。中国近傍では実績・容量とも強い。無制限緩和プランあり</td>
+  <td>Shield Advanced の <strong>コスト保護保証 (攻撃起因のスケーリング費用返金) 相当なし</strong> ⚠️。AWS SRT のような 24/7 対応チームの標準バンドルなし (Managed Security Service は別契約)。Premium (国際) のスクラビング拠点は中国側 Pro より少ない</td>
+</tr>
+<tr>
+  <td class="svc">Security Group / NACL / Flow Log</td>
+  <td class="aws">SG / NACL / VPC Flow Logs</td>
+  <td>ほぼ完全同等。ステートフル SG (basic/advanced の 2 タイプ)、NACL、フローログ → SLS/OSS</td>
+  <td>SG 参照ルールの上限体系が AWS と異なる (要設計確認)。GuardDuty のようにフローログを自動で脅威検知に食わせる仕組みはネイティブ統合されていない</td>
+</tr>
+<tr>
+  <td class="svc">VPC Traffic Mirroring</td>
+  <td class="aws">VPC Traffic Mirroring</td>
+  <td><span class="badge b-new">訂正で追加</span> ENI 単位のトラフィックコピー (フィルタ条件付き)、同一アカウント・同一リージョン内ならクロス VPC 可。IDS/セキュリティ分析装置への転送</td>
+  <td>IPv4 のみ。クロスアカウントのミラーリング不可 (AWS も同一/共有 VPC 系制約あり)。ミラー分がインスタンス帯域を消費 (上限到達時はミラーパケット破棄)</td>
+</tr>
+<tr>
+  <td class="svc">Network Intelligence Service (NIS)</td>
+  <td class="aws">Reachability Analyzer + Network Access Analyzer (部分)</td>
+  <td><span class="badge b-new">訂正で追加</span> 到達性分析: ホップ単位のパス解析、不達時に原因箇所 (SG/NACL/ルート/SLB 設定) を特定。CEN 統合パス分析、VPC トポロジ可視化、AIOps 異常検知</td>
+  <td>構成ベース解析でパケットは送らない (AWS Reachability Analyzer と同じ制約)。Network Access Analyzer のような「意図しないアクセス経路の網羅探索」は弱い ⚠️</td>
+</tr>
+<tr>
+  <td class="svc">SASE<span class="cn">办公安全平台</span></td>
+  <td class="aws">(統合相当なし — Verified Access が ZTNA のみ)</td>
+  <td><span class="badge b-new">追加</span> ZTNA + SWG + CASB + FWaaS + SD-WAN を単一クラウドサービスに統合したワークスペースセキュリティ基盤。SDP 方式で公開 IP 露出なしに社内アプリへのアイデンティティベースアクセス制御、<strong>DLP 内蔵 (Qwen 基盤モデルによるインテリジェント分類)</strong>、マルチアカウント (RD メンバー) 管理対応</td>
+  <td>AWS は Verified Access (ZTNA) + Network Firewall + 他社 CASB の組合せが必要で統合 SASE なし — ここは Alibaba 優位。ただしグローバル PoP 網・エージェントの成熟度は Zscaler/Netskope 等の専業に劣る ⚠️。国際サイトでの提供状況は導入前に公式ページで確認する ⚠️</td>
+</tr>
+</table></div>
+
+<h2 id="sec5">5. データ保護・暗号化</h2>
+<div class="tablebox"><table>
+<tr><th style="width:15%">Alibaba 機能</th><th style="width:18%">AWS 対応機能</th><th style="width:34%"><span class="can">できること</span></th><th style="width:33%"><span class="cant">できないこと / 弱み</span></th></tr>
+<tr>
+  <td class="svc">KMS (+ Secrets Manager 内蔵)</td>
+  <td class="aws">KMS + Secrets Manager</td>
+  <td>CMK・自動ローテーション・エンベロープ暗号化・BYOK、OSS/ECS ディスク/RDS 暗号化統合。<strong>Secrets Manager は KMS の内蔵機能</strong> (汎用シークレット + RDS/RAM 認証情報のマネージドローテーション、マルチアカウント共有)。3 層構成: 無料のデフォルトキー / ソフトウェアキー管理インスタンス / ハードウェアキー管理インスタンス</td>
+  <td><strong>課金がインスタンス制</strong> (ソフトウェアインスタンス USD 500/月〜、ハードウェアインスタンス USD 1,799/月〜。日割りではなく月額サブスクリプション) <span class="badge b-new">訂正</span> で、AWS の純従量 ($1/キー月 + リクエスト課金) と構造が違い小規模利用で割高になりやすい。<span class="badge b-new">精緻化</span> AWS 型の<strong>同一キー ID のマネージドレプリカキーはなし</strong> — 代替は Encryption SDK のマルチリージョン CMK パターン + インスタンスバックアップ/リストアでのキー移行 (マルチ AZ は最大 3 ゾーン)。CMK 暗号化統合先サービス数が AWS (140+) より少ない</td>
+</tr>
+<tr>
+  <td class="svc">Cloud HSM<span class="cn">加密服务</span></td>
+  <td class="aws">CloudHSM</td>
+  <td>専有 HSM。<strong>中国国家暗号 (国密 SM2/SM3/SM4) 対応</strong> — AWS には不可能な中国コンプライアンス対応。<span class="badge b-new">確定</span> <strong>中国本土外リージョンは FIPS 140-2 Level 3 検証済み HSM</strong> (L3 承認モードのみで運用、ベンダーと Alibaba が CSP 投入で役割分離) + PCI DSS。クラスタ管理・HA・パッチは Alibaba がマネージ</td>
+  <td>提供リージョンの網羅リストは公式ドキュメントで都度確認が必要 (全リージョン提供ではない)。AWS CloudHSM の FIPS 140-3 移行に対し 140-2 ベース ⚠️</td>
+</tr>
+<tr>
+  <td class="svc">Data Security Center (DSC / 旧 SDDP)<span class="cn">数据安全中心</span></td>
+  <td class="aws">Amazon Macie</td>
+  <td>機密データの発見・分類を <strong>OSS + RDS + MaxCompute 等の複数データソース横断</strong>で実行 (Macie は S3 のみ) + データマスキング + 異常アクセス検知</td>
+  <td>リージョン・データソース別に機能提供が異なる (公式に「Feature availability by region」ページあり — 例: PostgreSQL はフィリピン非対応等)。非中国語 PII 識別子のカバレッジが弱い ⚠️。Macie の ML カスタム識別子 + EventBridge 自動化エコシステムの方が AWS 中心の環境では成熟</td>
+</tr>
+<tr>
+  <td class="svc">Certificate Management Service<span class="cn">数字证书管理服务</span></td>
+  <td class="aws">ACM</td>
+  <td>パブリック/プライベート証明書のライフサイクル管理、CDN/SLB/WAF への一括デプロイ、形式変換・状態検査は無料</td>
+  <td><strong>無料パブリック証明書が無制限ではない</strong>: 無料枠は「個人テスト証明書」(単一ドメイン限定、ワイルドカード不可・IP 不可、3 か月有効) の少量クォータのみ。ACM は無料 + 自動更新が標準。自動更新・自動デプロイの適用範囲も ACM より狭い</td>
+</tr>
+<tr>
+  <td class="svc">OSS 保持ポリシー (BucketWorm)<span class="cn">合规保留策略</span></td>
+  <td class="aws">S3 Object Lock</td>
+  <td><span class="badge b-new">追加</span> バケットレベル WORM: 保持期間 1 日〜70 年、期間中は <strong>root 含む全ユーザーが削除・変更不可</strong>、期間は延長のみ可。LegalHold あり。作成後 24 時間の InProgress 猶予 (この間のみ取消可能)。SEC 17a-4 / FINRA 準拠実績</td>
+  <td><strong>バケット単位のみ</strong> — S3 Object Lock の<strong>オブジェクト単位</strong>の保持設定 (Governance / Compliance モードの使い分け、オブジェクト別期間) はできない。既存バケットへの適用条件に制約あり ⚠️</td>
+</tr>
+<tr>
+  <td class="svc">Bastionhost<span class="cn">堡垒机</span></td>
+  <td class="aws">SSM Session Manager (最近似)</td>
+  <td>フル PAM 製品: SSH/RDP のプロトコルレベルセッション録画、コマンド監査/ブロック、承認ワークフロー — AWS にネイティブ相当なし</td>
+  <td>有償のアプライアンス型インスタンス課金 (Session Manager のような無料サーバーレスではない)</td>
+</tr>
+<tr>
+  <td class="svc">機密コンピューティング<span class="cn">ECS 可信/机密计算</span></td>
+  <td class="aws">Nitro Enclaves (+ EC2 の AMD SEV-SNP)</td>
+  <td><span class="badge b-new">訂正で追加</span> TEE の選択肢が広い: <strong>SGX 2.0</strong> (プロセスレベル、最小 TCB・メモリ暗号化あり)、<strong>TDX 機密 VM</strong> (コード変更不要・リモートアテステーション対応)、<strong>独自 Enclave (EVM)</strong> (Nitro Enclaves 型のインスタンス内分離 VM)、自社開発 <strong>Ali-PRoT</strong> ハードウェア Root-of-Trust チップ。Nitro Enclaves はメモリ暗号化なし・クラウド事業者は信頼モデル外という制約があり、対事業者保護では SGX/TDX が上</td>
+  <td>SDK/ツールチェーン・事例・サードパーティ統合 (KMS attestation 連携等) のエコシステムは AWS Nitro Enclaves の方が厚い ⚠️。SGX は SGX SDK への統合 (コード改修) が必要 (これは Intel SGX 一般の制約)</td>
+</tr>
+<tr>
+  <td class="svc">Cloud Backup (HBR)<span class="cn">混合云备份</span></td>
+  <td class="aws">AWS Backup</td>
+  <td><span class="badge b-new">追加</span> ECS/NAS/OSS/ECS 上 DB/VMware/オンプレの統合バックアップ、クロスリージョン DR、AES256 + 重複排除/圧縮。<strong>Security Center のアンチランサムウェア機能のストレージ基盤</strong> (連携で自動有効化) — 検知 (Security Center) と復旧 (HBR) がネイティブに繋がる点は AWS より統合的。<span class="badge b-new">訂正</span> <strong>不可変バックアップ/不可変アーカイブ (WORM)</strong>: 保持期間中は権限に関わらず変更・削除不可、<strong>一度有効化すると無効化不能</strong> (≈ AWS Backup Vault Lock Compliance mode)</td>
+  <td><span class="badge b-new">訂正</span> クロスアカウント集中バックアップは<strong>ある</strong> (RD 管理アカウント/委任管理者がメンバーを一元バックアップ・リストア、RD ベース + RAM ロール引受の 2 方式) — 残る差分は AWS Backup の「Organizations backup policy として宣言的に自動適用」する方式のみ。データベースリアルタイムバックアップは不可変対象外</td>
+</tr>
+</table></div>
+
+<h2 id="sec6">6. 片方にしかない機能 (2026-07 時点)</h2>
+<div class="grid2">
+<div class="card">
+<h4>🟦 AWS のみ — Alibaba にネイティブ相当なし</h4>
+<ul>
+  <li><strong>Amazon Detective</strong> — 調査グラフ (findings の根本原因分析)</li>
+  <li><strong>Amazon Security Lake</strong> — OCSF 標準のセキュリティデータレイク (SLS Log Audit で DIY は可能)</li>
+  <li><strong>AWS Firewall Manager</strong> — WAF/SG/Shield/NF を<strong>跨ぐ</strong>組織横断ポリシー管理 (Alibaba は Cloud Firewall / Security Center / Anti-DDoS が各製品内で RD 委任管理に対応するのみ)</li>
+  <li><strong>Control Tower のドリフト検知・数百種ガードレールカタログ</strong> — CGC (Cloud Governance Center) は Landing Zone + Account Factory を持つが、この深さには未到達 ⚠️</li>
+  <li><strong>RCP / 宣言型ポリシー / Permissions Boundary</strong> (アイデンティティ単位)</li>
+  <li><strong>Budget Actions</strong> — 予算超過時の自動 IAM 制限/インスタンス停止</li>
+  <li><strong>Compute Optimizer</strong> 級の ML right-sizing (Advisor のルールベース推奨・削減見込み額付きは存在する)</li>
+  <li><strong>Reserved Instance Marketplace</strong> (RI 転売)</li>
+</ul>
+</div>
+<div class="card">
+<h4>🟧 Alibaba のみ — AWS にネイティブ相当なし</h4>
+<ul>
+  <li><strong>Security Center の EDR 的「防御・修復」</strong> — ランサムウェアロールバック、ワンクリックパッチ (AWS は検知と修復が別サービス)</li>
+  <li><strong>Bastionhost</strong> — ネイティブ PAM (セッション録画・承認フロー)</li>
+  <li><strong>Cloud Firewall のトグル式 IPS</strong> — 脅威インテリジェンス内蔵で構築不要</li>
+  <li><strong>国密 (SM2/SM3/SM4) 暗号・等保 2.0 (MLPS) 対応ツール群</strong> — 中国コンプライアンスの決定的な差</li>
+  <li><strong>WAF 標準装備の Bot 管理・API セキュリティ</strong> (AWS は有償アドオン)</li>
+  <li><strong>サブスクリプション (包年包月) 課金</strong> — インスタンス直接前払い</li>
+  <li><strong>リソースパッケージ (资源包)</strong> — OSS/CDN/SLS 等の前払い使用量バンドル</li>
+  <li><strong>SCU (Storage Capacity Unit)</strong> — 従量ディスク/ストレージ費用を相殺する前払いプラン</li>
+  <li><strong>マルチクラウドスキャン</strong> — Security Center が Azure 等他社クラウドのサーバーをエージェントレス診断</li>
+  <li><strong>統合 SASE</strong> — ZTNA+SWG+CASB+FWaaS+SD-WAN の単一製品 (AWS は Verified Access = ZTNA のみ)</li>
+  <li><strong>TEE の幅</strong> — SGX (メモリ暗号化 TEE) + TDX 機密 VM + 独自 Enclave の 3 択 (Nitro Enclaves はメモリ暗号化なし・対事業者保護は対象外)</li>
+  <li><strong>タグの作成時強制</strong> — Tag Policy の事前インターセプトで非準拠タグのリソース作成をブロック (AWS はレポートのみ、ブロックは SCP 自作)</li>
+</ul>
+</div>
+</div>
+
+<h2 id="sec7">7. コスト管理 (費用と原価 / User Center)</h2>
+<p>AWS 同様、コスト管理ツール群自体は<strong>無料</strong>。</p>
+<div class="tablebox"><table>
+<tr><th style="width:16%">Alibaba 機能</th><th style="width:17%">AWS 対応機能</th><th style="width:34%"><span class="can">できること</span></th><th style="width:33%"><span class="cant">できないこと / 弱み</span></th></tr>
+<tr>
+  <td class="svc">Cost Analysis<span class="cn">成本分析</span></td>
+  <td class="aws">Cost Explorer</td>
+  <td>製品/タグ/リソースグループ/アカウント/課金項目でフィルタ&amp;グループ化、償却/請求ビュー、保存レポート。<span class="badge b-new">訂正</span> <strong>粒度は 月/日/時間 の 3 段階 (Hour は直近 14 日)</strong> — Cost Explorer の hourly (既定 14 日) と実質同等</td>
+  <td>リソース単位ドリルダウンの深さと予測 (forecast) の精度・柔軟性は Cost Explorer が上 ⚠️。API (BSS OpenAPI) はあるが Cost Explorer API ほど分析特化ではない</td>
+</tr>
+<tr>
+  <td class="svc">Bill Details / Split Bill / エクスポート</td>
+  <td class="aws">CUR / Data Exports</td>
+  <td>インスタンスレベル明細、<strong>Split Bill (共有リソース按分: 帯域パッケージ・CDN 等をタグ/コスト単元へ配賦)</strong>、OSS / MaxCompute への自動サブスクリプション出力、BSS OpenAPI 全量取得、使用量レコードは<strong>時間/日粒度</strong>で CSV 出力可。<span class="badge b-new">訂正</span> <strong>FOCUS 1.0 標準形式エクスポート (招待制プレビュー)</strong> あり</td>
+  <td>FOCUS 出力は「分析用」で照合・精算には非対応 (公式明細が正)。Athena/QuickSight のようなファーストパーティ分析パイプラインなし (MaxCompute/SLS で自作)。CUR 2.0 ほどのカラム標準化・エコシステムはまだ薄い</td>
+</tr>
+<tr>
+  <td class="svc">Budget Management<span class="cn">预算管理</span></td>
+  <td class="aws">AWS Budgets</td>
+  <td>コスト/使用量予算、<strong>実績 + 予測ベースのアラート閾値</strong>、コスト単元/タグ単位のスコープ、Message Center/SMS/メール通知</td>
+  <td><strong>Budget Actions 相当なし (確認済)</strong> — 閾値超過時は通知のみで、IAM ポリシー自動適用や ECS/RDS 自動停止のような強制アクションは実行できない。必要なら通知 → OOS (CloudOps Orchestration) 連携を自作</td>
+</tr>
+<tr>
+  <td class="svc">Cost Anomaly Detection<span class="cn">费用异常检测</span></td>
+  <td class="aws">Cost Anomaly Detection</td>
+  <td>異常支出の自動検知とアラート。<span class="badge b-new">詳細確認</span> 感度スライダー (履歴データから正常変動レンジを算出、チャートに可視化)、アラート条件を<strong>コスト影響額 or 重大度 (Minor/Major/Critical/Very Critical)</strong> で設定、<strong>Critical 以上は発生から最短 9 時間の早期アラート</strong></td>
+  <td>セグメント (モニター) の分割粒度・root cause 表示の深さは AWS が先行 ⚠️。検知は課金データ確定に依存するため即時性は限定的 (AWS も同様の制約あり)</td>
+</tr>
+<tr>
+  <td class="svc">Cost Units<span class="cn">成本单元 / 财务单元</span></td>
+  <td class="aws">Cost Categories</td>
+  <td>ルールベースの階層コスト配賦 (アカウント/タグ/製品)、<strong>共有コストの比例按分ルール</strong> — チャージバック用途では Cost Categories より柔軟な面あり。予算・アラートと連動</td>
+  <td>下流統合が少ない (Cost Categories は CUR/Budgets/Cost Explorer に一様に流れる)</td>
+</tr>
+<tr>
+  <td class="svc">Savings Plans</td>
+  <td class="aws">Savings Plans</td>
+  <td>2 種: <strong>ECS Compute SP</strong> と <strong>General-purpose (通用) SP</strong>。General は全リージョン・全 ECS/ECI インスタンスファミリーに適用、最大 ~76–83% 割引</td>
+  <td><strong>適用対象は ECS + ECI のみ (確認済、Spot 除外)</strong> — AWS Compute SP の Fargate/Lambda カバーや SageMaker SP に相当する広さはない。コミットメントのカバレッジ/使用率レポートは AWS の専用レポートより薄い</td>
+</tr>
+<tr>
+  <td class="svc">Reserved Instance / サブスクリプション / 资源包 / SCU</td>
+  <td class="aws">RI / (相当なし多数)</td>
+  <td>ECS RI (ゾーン/リージョナル)、<strong>包年包月 (サブスクリプション前払い — 中国で支配的なモデル、RDS 等ほぼ全製品対応)</strong>、<strong>リソースパッケージ (OSS/CDN/SLS の前払い使用量バンドル)</strong>、<strong>SCU (前払いストレージプラン、従量ディスク費用を相殺)</strong>、<strong>Elasticity Assurance (容量予約 ≈ AWS ODCR)</strong>。RI + SCU の組合せでコンピュート+ストレージ両方を割引可</td>
+  <td>RI Marketplace (転売) なし。RI は実質 ECS 中心 (DB 系は包年包月で代替)。前払い商品の種類が多く<strong>最適組合せの計算が複雑</strong> (SP vs RI vs 包年包月 vs 资源包 の選定を誤ると割高)</td>
+</tr>
+<tr>
+  <td class="svc">Advisor<span class="cn">智能顾问</span></td>
+  <td class="aws">Trusted Advisor + Compute Optimizer (部分)</td>
+  <td>遊休/低使用率リソース検出 + <span class="badge b-new">訂正</span> <strong>ライトサイジング推奨</strong>: ECS / ACK Pod の使用率分析から<strong>インスタンスタイプ変更・Pod リソース上限を月間削減見込み額付きで推奨</strong>。約 300 検査ルール・21 製品対応 (ECS/RDS/SLB/OSS/CDN/Redis 等)、閾値・サンプリング比率をルール編集でカスタム可。Well-Architected ベースのアーキテクチャ検査も同梱。無料</td>
+  <td>Compute Optimizer の <strong>ML ベース推奨の深さ (メモリメトリクス統合・確信度スコア) には及ばない</strong> ⚠️ — Advisor はルール/閾値ベース。チェック項目数は Business/Enterprise サポート付き Trusted Advisor より少ない</td>
+</tr>
+<tr>
+  <td class="svc">RD 財務トラスティーシップ<span class="cn">财务托管</span></td>
+  <td class="aws">Consolidated Billing</td>
+  <td>Resource Directory 経由の一括請求・支払い、メンバーへの配賦</td>
+  <td>⚠️ 财务云 級のエンタープライズ財務機能 (子会社別予算・与信管理) は中国サイトが先行、国際サイトは限定的。ボリュームディスカウントの自動集約挙動が AWS と異なる — 契約前に個別見積もりで確認する</td>
+</tr>
+</table></div>
+
+<h2 id="sec8">8. 実務チェックリスト (導入・評価時)</h2>
+<ul>
+  <li><strong>サイト差分の確認</strong>: 使うのが国際サイトか中国サイトかを最初に確定し、対象機能のドキュメントを該当サイト側 (alibabacloud.com vs help.aliyun.com) で読む。</li>
+  <li><strong>マルチアカウント新規構築は Cloud Governance Center から</strong>: RD を素で組むより、CGC の Landing Zone ブループリント + Account Factory でベースライン (ActionTrail/Config/ガードレール) を最初から標準化する方が後の統制コストが低い。</li>
+  <li><strong>Security Center はエディション表を先に読む</strong>: 欲しい機能 (アンチランサム、コンテナ、CSPM 全項目) がどのエディション/従量アドオンかで費用が大きく変わる。無料 Basic では実質何も守れない。</li>
+  <li><strong>GuardDuty 的な検知はレイヤーを組み合わせて補完</strong>: まず <strong>ActionTrail Insights を有効化</strong> (API 呼出量/エラー率/IP 異常/AK 異常/ポリシー変更/証跡隠蔽の自動検知、初回イベントまで 24 時間以上)。足りない分 (フローログ・DNS ベース検知) は ActionTrail/フローログ → SLS + アラートルールで自作する。</li>
+  <li><strong>KMS は課金モデルを先に試算</strong>: インスタンス制の月額サブスクリプション (ソフトウェア USD 500/月〜、ハードウェア USD 1,799/月〜) なので、小規模ならデフォルトキー (無料) で足りるかを設計時に判定する。</li>
+  <li><strong>証明書は ACM 感覚で使わない</strong>: 無料枠は個人テスト証明書のみ。本番ワイルドカード証明書は購入前提で予算化する。</li>
+  <li><strong>予算超過の自動対処は自作</strong>: Budget アラート → EventBridge (事件总线) / OOS で停止フローを組む (AWS Budget Actions 相当は無い)。</li>
+  <li><strong>コミットメント割引は 4 商品を比較</strong>: Savings Plan / RI / 包年包月 / 资源包+SCU。ワークロードの安定度で最適解が変わる。BSS OpenAPI で実績を取り、カバレッジをモデル化してから購入する。</li>
+  <li><strong>RAM Access Analyzer を有効化</strong>: 未使用権限検出は無料で使えるので、RD 全体で有効化して四半期棚卸しに組み込む。</li>
+  <li><strong>不可変バックアップは有効化前に設計を固める</strong>: HBR の immutable backup/archive は<strong>一度有効化すると無効化できない</strong>。保持期間・対象ヴォールト・コストを確定してから有効化する (ランサム対策としては最優先で入れる価値あり)。</li>
+  <li><strong>FOCUS エクスポートの利用可否確認</strong>: コンソールの「費用と原価 → Bill → Bill Subscription」メニューが見えれば招待制プレビュー対象。マルチクラウド FinOps 基盤があるなら申請価値あり。</li>
+</ul>
+
+<h2 id="sec9">9. 出典 (公式ドキュメント中心)</h2>
+<div class="src"><ul>
+  <li><a href="https://www.alibabacloud.com/help/en/ram/managing-over-privileged-identities-with-access-analyzer">RAM Access Analyzer (過剰権限管理)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/ram/user-guide/identify-external-access">RAM Access Analyzer (外部アクセス識別)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/doc-detail/2713340.html">RAM 権限監査機能</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/security-center/product-overview/what-is-security-center">Security Center とは</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/security-center/user-guide/cspm">Security Center CSPM</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/security-center/product-overview/introduction-to-security-center-basic">Security Center Basic 版の範囲</a></li>
+  <li><a href="https://www.alibabacloud.com/blog/602948">Security 新機能 2026-02 (Azure エージェントレス等)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/vpc/traffic-mirroring-overview/">VPC Traffic Mirroring</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/nis/user-guide/work-with-reachability-analyzer">NIS 到達性分析</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/nis/product-overview/what-is-network-intelligence-service">Network Intelligence Service とは</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/ssl-certificate/product-overview/what-is-certificate-management-service">Certificate Management Service</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/kms/key-management-service/product-overview/kms-billing">KMS 課金 (インスタンス制)</a></li>
+  <li><a href="https://www.alibabacloud.com/en/product/actiontrail">ActionTrail (Inner-ActionTrail 含む)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/actiontrail/latest/overview-of-insight-events">ActionTrail Insights イベント (7 タイプ)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/cloud-firewall/cloudfirewall/use-centralized-account-management">Cloud Firewall マルチアカウント一元管理</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/cloud-backup/product-overview/what-is-hbr">Cloud Backup (HBR)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/cloud-backup/user-guide/backup-lock">HBR 不可変バックアップ (WORM)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/sase/product-overview/what-is-sase">SASE とは</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/ecs/user-guide/overview-of-security-capability">ECS 可信/機密コンピューティング概要</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/ecs/user-guide/build-a-tdx-confidential-computing-environment">TDX 機密コンピューティング + リモートアテステーション</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/dsc/data-security-center/product-overview/supported-regions">DSC リージョン別機能提供</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/oss/user-guide/oss-retention-policies">OSS 保持ポリシー (WORM)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/resource-management/user-guide/enable-tag-compliance-enforcement">Tag Policy 事前インターセプト</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/kms/key-management-service/support/use-multi-region-cmks-to-encrypt-and-decrypt-data">KMS マルチリージョン CMK (Encryption SDK)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/user-center/anomaly-detection">Cost Anomaly Detection (感度/早期アラート)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/cgc/user-guide/build-a-landing-zone">Cloud Governance Center Landing Zone</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/cgc/user-guide/configure-protection-rules-in-a-centralized-manner">CGC ガードレール (保護ルール)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/kms/key-management-service/support/overview-12">Managed HSM (FIPS 140-2 L3, 中国外)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/edge-security-acceleration/dcdn/secure-dcdn">Secure DCDN (Edge WAF/DDoS)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/cloud-backup/user-guide/back-up-data-sources-across-alibaba-cloud-accounts">HBR クロスアカウントバックアップ</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/advisor/latest/product-overview">Intelligent Advisor (ライトサイジング/検査ルール)</a></li>
+  <li><a href="https://www.alibabacloud.com/solutions/data-security">データセキュリティソリューション (DSC/SDDP)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/user-center/product-overview/billings-and-costs-product-introduction/">費用と原価 (製品概要)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/user-center/budget-management">Budget Management (通知のみ・強制なし)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/user-center/cost-analysis/">Cost Analysis (月/日/時間粒度)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/user-center/cost-center-1">Cost Units (成本単元)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/user-center/exporting-alibaba-cloud-focus1-0-preview">FOCUS 1.0 エクスポート (プレビュー)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/user-center/what-is-the-saving-plan">Savings Plan とは</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/ecs/savings-plans">ECS Savings Plans (ECS+ECI 適用)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/ecs/storage-capacity-units-1">SCU (Storage Capacity Unit)</a></li>
+  <li><a href="https://www.alibabacloud.com/help/en/user-center/export-and-subscribe-bills/">明細エクスポート/サブスクリプション (OSS/MaxCompute)</a></li>
+</ul></div>
+
+<p class="meta">本資料は 2026-07-07 時点の公開ドキュメントに基づく (初版 2026-07-05 からの訂正・追加を反映済み)。⚠️ 項目とエディション/価格は購入前に必ずコンソール実機・営業経由で最終確認のこと。</p>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,888 @@
+<title>FortiGate × FortiManager 実務ガイド</title>
+<style>
+:root {
+  --paper: #FAF9F6;
+  --surface: #F1EFEA;
+  --ink: #1D232E;
+  --ink-soft: #4B5261;
+  --ink-faint: #7A8090;
+  --accent: #B5122B;
+  --accent-soft: #F7E9EB;
+  --aws: #3D5A80;
+  --aws-soft: #E9EEF4;
+  --line: #E4E1DA;
+  --code-bg: #23272F;
+  --code-ink: #E4E7ED;
+  --warn-soft: #F8F1E4;
+  --warn-ink: #7A5A16;
+  --ok: #2E7D4F;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #151920;
+    --surface: #1D222B;
+    --ink: #E7E8EA;
+    --ink-soft: #AEB4C0;
+    --ink-faint: #7E8697;
+    --accent: #E25563;
+    --accent-soft: #34222687;
+    --aws: #8FB0D9;
+    --aws-soft: #1E2733;
+    --line: #2B313C;
+    --code-bg: #10131A;
+    --code-ink: #D7DBE3;
+    --warn-soft: #2B2416;
+    --warn-ink: #D9B25E;
+    --ok: #5DBB8A;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #151920;
+  --surface: #1D222B;
+  --ink: #E7E8EA;
+  --ink-soft: #AEB4C0;
+  --ink-faint: #7E8697;
+  --accent: #E25563;
+  --accent-soft: #34222687;
+  --aws: #8FB0D9;
+  --aws-soft: #1E2733;
+  --line: #2B313C;
+  --code-bg: #10131A;
+  --code-ink: #D7DBE3;
+  --warn-soft: #2B2416;
+  --warn-ink: #D9B25E;
+  --ok: #5DBB8A;
+}
+:root[data-theme="light"] {
+  --paper: #FAF9F6;
+  --surface: #F1EFEA;
+  --ink: #1D232E;
+  --ink-soft: #4B5261;
+  --ink-faint: #7A8090;
+  --accent: #B5122B;
+  --accent-soft: #F7E9EB;
+  --aws: #3D5A80;
+  --aws-soft: #E9EEF4;
+  --line: #E4E1DA;
+  --code-bg: #23272F;
+  --code-ink: #E4E7ED;
+  --warn-soft: #F8F1E4;
+  --warn-ink: #7A5A16;
+  --ok: #2E7D4F;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
+  line-height: 1.85;
+  margin: 0;
+  font-size: 15.5px;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 24px 96px; }
+
+code, .mono {
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+p code, li code, td code, dd code {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.08em 0.4em;
+}
+pre {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border-radius: 8px;
+  padding: 14px 18px;
+  overflow-x: auto;
+  line-height: 1.65;
+  margin: 14px 0;
+}
+pre code { font-size: 13px; background: none; border: none; padding: 0; }
+pre .cmt { color: #8B93A5; }
+
+header.hero { padding: 64px 0 28px; border-bottom: 2px solid var(--ink); margin-bottom: 8px; }
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 0 0 14px;
+}
+h1 {
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1.3;
+  margin: 0 0 14px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+.lede { color: var(--ink-soft); max-width: 46em; margin: 0; }
+
+nav.toc {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding: 20px 0 8px;
+}
+nav.toc a {
+  text-decoration: none;
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 14px;
+  font-size: 13px;
+  background: var(--surface);
+}
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); border-color: var(--accent); }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+section { margin-top: 64px; }
+h2 {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  margin: 0 0 6px;
+  text-wrap: balance;
+}
+h2 .secno {
+  color: var(--accent);
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 15px;
+  margin-right: 10px;
+  vertical-align: 0.12em;
+}
+.h2sub { color: var(--ink-faint); font-size: 13.5px; margin: 0 0 20px; }
+h3 { font-size: 17px; font-weight: 700; margin: 32px 0 8px; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 1.4em; margin: 10px 0; }
+li { margin: 4px 0; }
+strong { font-weight: 700; }
+em { font-style: normal; background: linear-gradient(transparent 68%, var(--accent-soft) 68%); }
+
+.aws-note {
+  background: var(--aws-soft);
+  border-radius: 8px;
+  padding: 12px 18px;
+  margin: 16px 0;
+  font-size: 14px;
+}
+.aws-note .tag {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--aws);
+  margin-right: 8px;
+}
+.warn {
+  background: var(--warn-soft);
+  border-radius: 8px;
+  padding: 12px 18px;
+  margin: 16px 0;
+  font-size: 14px;
+}
+.warn .tag {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--warn-ink);
+  margin-right: 8px;
+}
+
+.arch {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 24px;
+  margin: 20px 0;
+  overflow-x: auto;
+}
+.arch svg { display: block; min-width: 640px; width: 100%; height: auto; }
+
+.tablewrap { overflow-x: auto; margin: 16px 0; }
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.6;
+}
+th {
+  text-align: left;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  border-bottom: 2px solid var(--ink);
+  padding: 8px 14px 8px 0;
+  white-space: nowrap;
+}
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 9px 14px 9px 0;
+  vertical-align: top;
+}
+td:first-child { white-space: nowrap; font-weight: 700; }
+table.wraphead td:first-child { white-space: normal; }
+tr:last-child td { border-bottom: none; }
+td .st-ok { color: var(--ok); font-weight: 700; }
+td .st-warn { color: var(--warn-ink); font-weight: 700; }
+td .st-bad { color: var(--accent); font-weight: 700; }
+
+.gloss { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; margin-top: 8px; }
+@media (max-width: 720px) { .gloss { grid-template-columns: 1fr; } }
+.gloss dl { margin: 0; }
+.gloss dt {
+  font-weight: 700;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+}
+.gloss dt:first-child { border-top: none; margin-top: 0; }
+.gloss dt .yomi { font-weight: 400; color: var(--ink-faint); font-size: 12.5px; margin-left: 6px; }
+.gloss dd { margin: 4px 0 0; font-size: 14px; color: var(--ink-soft); }
+
+.flow { list-style: none; padding: 0; margin: 24px 0; counter-reset: step; }
+.flow > li {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 28px 56px;
+  margin: 0;
+}
+.flow > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 800;
+  font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: ui-monospace, Menlo, monospace;
+}
+.flow > li::after {
+  content: "";
+  position: absolute; left: 16.5px; top: 40px; bottom: 6px;
+  width: 1px; background: var(--line);
+}
+.flow > li:last-child::after { display: none; }
+.flow .step-title { font-weight: 700; display: block; margin-bottom: 2px; }
+.flow .step-where {
+  font-size: 12px; color: var(--accent); font-weight: 700;
+  letter-spacing: 0.04em; display: block; margin-bottom: 4px;
+}
+.flow p { font-size: 14px; color: var(--ink-soft); margin: 4px 0; }
+
+details.recipe {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 12px 0;
+  background: var(--surface);
+}
+details.recipe summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 12px 18px;
+  list-style: none;
+}
+details.recipe summary::-webkit-details-marker { display: none; }
+details.recipe summary::before {
+  content: "▸";
+  color: var(--accent);
+  margin-right: 10px;
+  display: inline-block;
+}
+details.recipe[open] summary::before { content: "▾"; }
+details.recipe .body { padding: 0 18px 16px; font-size: 14px; }
+
+.kbd-path {
+  font-weight: 700;
+  background: var(--accent-soft);
+  border-radius: 4px;
+  padding: 0.06em 0.45em;
+  white-space: nowrap;
+}
+
+.checklist { list-style: none; padding: 0; margin: 12px 0; }
+.checklist li {
+  padding: 8px 0 8px 34px;
+  position: relative;
+  border-bottom: 1px solid var(--line);
+  font-size: 14.5px;
+}
+.checklist li:last-child { border-bottom: none; }
+.checklist li::before {
+  content: "";
+  position: absolute; left: 4px; top: 13px;
+  width: 15px; height: 15px;
+  border: 2px solid var(--ink-faint);
+  border-radius: 4px;
+}
+
+footer {
+  margin-top: 80px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-faint);
+  font-size: 12.5px;
+}
+footer ul { padding-left: 1.2em; }
+footer a { color: var(--aws); }
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <p class="eyebrow">Network Security Field Guide</p>
+  <h1>FortiGate × FortiManager 実務ガイド</h1>
+  <p class="lede">FortiGate(ファイアウォール本体)を FortiManager(集中管理サーバ)で運用するための実務知識。AWS のファイアウォール経験がある人向けに、対応する概念を併記しながら「どこで・何を・どう設定するか」「詰まったら何を叩くか」をまとめています。Fortinet 公式ドキュメント(docs.fortinet.com)で 2026-07-07 再確認済み。</p>
+</header>
+
+<nav class="toc" aria-label="目次">
+  <a href="#sec1">全体像</a>
+  <a href="#sec2">AWS 対応表</a>
+  <a href="#sec3">用語集</a>
+  <a href="#sec4">FortiManager の画面</a>
+  <a href="#sec5">設定変更フロー</a>
+  <a href="#sec6">同期ステータス</a>
+  <a href="#sec7">ポリシーの仕組み</a>
+  <a href="#sec8">作業レシピ</a>
+  <a href="#sec9">CLI チートシート</a>
+  <a href="#sec10">落とし穴</a>
+</nav>
+
+<!-- ============================================================ -->
+<section id="sec1">
+  <h2><span class="secno">01</span>全体像 — 3つの製品の役割分担</h2>
+  <p class="h2sub">まず「誰がトラフィックを止め、誰が設定を配り、誰がログを見るか」を押さえる</p>
+
+  <p>Fortinet 環境は通常、役割の異なる 3 つの製品で構成されます。</p>
+
+  <div class="arch">
+    <svg viewBox="0 0 720 300" role="img" aria-label="FortiManager が複数の FortiGate に設定を配布し、FortiGate が FortiAnalyzer にログを送る構成図">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#B5122B"/>
+        </marker>
+        <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#7A8090"/>
+        </marker>
+      </defs>
+      <rect x="20" y="100" width="180" height="86" rx="8" fill="none" stroke="#B5122B" stroke-width="2"/>
+      <text x="110" y="134" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">FortiManager</text>
+      <text x="110" y="156" text-anchor="middle" font-size="11.5" fill="#7A8090">設定の一元管理・配布</text>
+      <text x="110" y="172" text-anchor="middle" font-size="11.5" fill="#7A8090">(管理者が触るのはここ)</text>
+      <g>
+        <rect x="330" y="24" width="170" height="64" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <text x="415" y="50" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">FortiGate #1</text>
+        <text x="415" y="70" text-anchor="middle" font-size="11" fill="#7A8090">本社 (通信を実際に検査)</text>
+        <rect x="330" y="112" width="170" height="64" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <text x="415" y="138" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">FortiGate #2</text>
+        <text x="415" y="158" text-anchor="middle" font-size="11" fill="#7A8090">拠点A</text>
+        <rect x="330" y="200" width="170" height="64" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <text x="415" y="226" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">FortiGate #3</text>
+        <text x="415" y="246" text-anchor="middle" font-size="11" fill="#7A8090">拠点B / クラウド (VM版)</text>
+      </g>
+      <rect x="560" y="112" width="145" height="64" rx="8" fill="none" stroke="#7A8090" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text x="632" y="138" text-anchor="middle" font-size="13.5" font-weight="700" fill="currentColor">FortiAnalyzer</text>
+      <text x="632" y="158" text-anchor="middle" font-size="11" fill="#7A8090">ログ集約・レポート</text>
+      <path d="M200 128 C 260 110, 280 70, 328 58" fill="none" stroke="#B5122B" stroke-width="1.8" marker-end="url(#arr)"/>
+      <path d="M200 144 L 328 144" fill="none" stroke="#B5122B" stroke-width="1.8" marker-end="url(#arr)"/>
+      <path d="M200 160 C 260 178, 280 218, 328 230" fill="none" stroke="#B5122B" stroke-width="1.8" marker-end="url(#arr)"/>
+      <text x="252" y="132" text-anchor="middle" font-size="11" fill="#B5122B" font-weight="700">設定を配布 (Install)</text>
+      <text x="252" y="196" text-anchor="middle" font-size="10.5" fill="#7A8090">FGFM: TCP 541</text>
+      <path d="M500 56 C 540 70, 545 100, 558 118" fill="none" stroke="#7A8090" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrg)"/>
+      <path d="M500 144 L 558 144" fill="none" stroke="#7A8090" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrg)"/>
+      <path d="M500 232 C 540 218, 545 188, 558 170" fill="none" stroke="#7A8090" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrg)"/>
+      <text x="532" y="102" text-anchor="middle" font-size="10.5" fill="#7A8090">ログ送信</text>
+    </svg>
+  </div>
+
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>製品</th><th>役割</th><th>触る頻度</th></tr></thead>
+    <tbody>
+      <tr><td>FortiGate</td><td>ファイアウォール本体。トラフィックの許可/拒否、NAT、VPN、IPS などを<strong>実際に実行する</strong>アプライアンス(物理 or VM)。</td><td>原則、設定変更では触らない。<strong>調査・診断コマンドを叩く場所</strong>としては日常的に使う(§9)。</td></tr>
+      <tr><td>FortiManager</td><td>複数の FortiGate の設定を<strong>一元管理・配布</strong>するサーバ。ポリシーやオブジェクトはここで編集し、FortiGate へ「Install(インストール)」して反映する。</td><td><strong>設定変更のほぼすべてはここ</strong></td></tr>
+      <tr><td>FortiAnalyzer</td><td>ログの集約・検索・レポート。FortiManager と別筐体のことも、FortiManager に同居(FortiAnalyzer Features 有効化)のこともある。</td><td>通信可否の調査・監査時</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="aws-note"><span class="tag">AWS でいうと</span>FortiGate ≒ AWS Network Firewall のエンドポイント(実際に通信を検査する場所)、FortiManager ≒ AWS Firewall Manager(ポリシーを一元定義して各所に配布)、FortiAnalyzer ≒ CloudWatch Logs + Athena(ログ集約と検索)に近い関係です。</div>
+
+  <h3>覚えておくポート番号</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>ポート</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td><code>TCP 541</code></td><td>FGFM(FortiGate ↔ FortiManager の管理トンネル)。IPv6 の場合は <code>TCP 542</code>。これが通らないと機器追加も Install もできない。</td></tr>
+      <tr><td><code>TCP 514</code></td><td>FortiGate → FortiAnalyzer のログ送信(OFTP)。</td></tr>
+      <tr><td><code>TCP 443</code></td><td>FortiGate → FortiGuard(シグネチャ更新・Web フィルタ問い合わせ)。管理 GUI(HTTPS)もデフォルト 443。</td></tr>
+      <tr><td><code>TCP 22</code></td><td>SSH(FortiGate / FortiManager の CLI)。</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p><strong>最重要ルール:</strong>FortiManager 管理下の FortiGate は、<em>FortiGate 本体の GUI/CLI で設定変更しない</em>のが原則です。直接変更すると FortiManager 側データベースとの間に差分が生まれ、ステータスが Conflict / Out of Sync になり(§6)、<strong>次回 Install 時に直接変更が上書きで消される</strong>のが既定の挙動です。読み取り専用の確認・診断コマンドは実機で叩いて問題ありません。</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="sec2">
+  <h2><span class="secno">02</span>AWS 経験者のための対応表</h2>
+  <p class="h2sub">知っている概念から入る</p>
+
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>AWS の概念</th><th>Fortinet での対応物</th><th>補足</th></tr></thead>
+    <tbody>
+      <tr><td>Security Group / NACL のルール</td><td>Firewall Policy(ファイアウォールポリシー)</td><td>ただし SG と違い<strong>上から順に評価・最初にマッチした 1 行だけ適用</strong>。順序が意味を持つ。</td></tr>
+      <tr><td>SG のルールに書く CIDR</td><td>Address オブジェクト</td><td>IP/サブネット/FQDN/範囲に名前を付けて再利用する。ポリシーに直接 IP は書かない文化。</td></tr>
+      <tr><td>ポート指定 (443/tcp など)</td><td>Service オブジェクト</td><td><code>HTTPS</code> 等の定義済みサービスが多数。カスタム作成も可。</td></tr>
+      <tr><td>Firewall Manager のポリシー</td><td>Policy Package(ポリシーパッケージ)</td><td>ポリシー一式の束。Installation Targets で対象 FortiGate を割り当てて配布する。</td></tr>
+      <tr><td>アカウント/OU の分離</td><td>ADOM(管理ドメイン)</td><td>FortiManager 内のテナント分離単位。部門・顧客・環境ごとに分ける。</td></tr>
+      <tr><td>1 台の中の VPC 分離</td><td>VDOM(仮想ドメイン)</td><td>FortiGate 1 台を複数の仮想 FW に分割する機能。ルーティングもポリシーも独立。</td></tr>
+      <tr><td>サブネットの論理名(タグ)</td><td>Normalized Interface / Zone</td><td>「LAN」「WAN」等の論理名を機種ごとの物理ポートにマッピングし、ポリシーは論理名で書く(§3)。</td></tr>
+      <tr><td>Network Firewall の IPS ルール / GuardDuty</td><td>Security Profile(IPS・AntiVirus・Web Filter 等)</td><td>ポリシー行に「検査メニュー」として付ける。シグネチャは FortiGuard から自動更新。</td></tr>
+      <tr><td>CloudFormation ドリフト検出</td><td>Conflict / Out of Sync 検出 + Retrieve / Import</td><td>実機との差分検出と取り込み(§6)。</td></tr>
+      <tr><td>変更セット(Change Set)のプレビュー</td><td>Install Wizard の Install Preview</td><td>反映前に実機へ流れる CLI 差分を確認できる。<strong>毎回見る癖をつける</strong>。</td></tr>
+      <tr><td>CloudTrail / 構成のバージョン管理</td><td>Revision History(リビジョン)+ Event Log</td><td>Install ごとに設定スナップショットが残り、ロールバック可能。操作履歴は System Settings の Event Log。</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>一番大きな頭の切り替えは 2 点です。</p>
+  <ul>
+    <li><strong>ステートフルな「順序付きルール表」</strong>: SG のように「全ルールの和集合で許可」ではなく、上から評価して最初にマッチした行で決まる。どこにもマッチしなければ<em>暗黙の Deny(Implicit Deny)</em>で拒否。</li>
+    <li><strong>「編集」と「反映」が分離している</strong>: FortiManager 上での編集はまだ実機に届いていない。Install して初めて反映される(Terraform の plan/apply に近い感覚)。</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="sec3">
+  <h2><span class="secno">03</span>用語集</h2>
+  <p class="h2sub">会話とドキュメントに頻出する語だけ厳選</p>
+
+  <div class="gloss">
+    <dl>
+      <dt>ADOM<span class="yomi">エーダム / Administrative Domain</span></dt>
+      <dd>FortiManager 内の管理区画。FortiGate 群・ポリシー・オブジェクトを ADOM 単位で分離する。ログイン後にまず「どの ADOM で作業するか」を選ぶ。ADOM には対応 FortiOS バージョン(7.4 など)があり、管理対象とバージョン系列を合わせる必要がある。</dd>
+
+      <dt>VDOM<span class="yomi">Virtual Domain</span></dt>
+      <dd>FortiGate 1 台を複数の独立した仮想ファイアウォールに分割する機能。ポリシーもルーティングも VDOM ごとに別。小規模構成では VDOM 無効(= root のみ)のことも多い。</dd>
+
+      <dt>Device DB と ADOM DB<span class="yomi">2 層のデータベース</span></dt>
+      <dd>FortiManager は設定を 2 層で持つ。<strong>Device DB</strong> = 機器ごとの設定(IF、ルート等)、<strong>ADOM DB</strong> = ポリシーパッケージとオブジェクト。Install はこの 2 つを合成して実機に流す。トラブル時に「どちらの層がズレたか」で対処が変わる(§6)。</dd>
+
+      <dt>Policy Package<span class="yomi">ポリシーパッケージ</span></dt>
+      <dd>ファイアウォールポリシーの束。編集する単位であり、Install する単位。<strong>Installation Targets</strong> で配布先の FortiGate / VDOM を割り当てる。1 パッケージ複数台の共通配布も、1 台 1 パッケージも可。</dd>
+
+      <dt>Firewall Policy<span class="yomi">ファイアウォールポリシー</span></dt>
+      <dd>「どの入口IFから、どの出口IFへ、誰が、どこへ、何のサービスを」通してよいかの 1 行。Accept/Deny、NAT 有無、適用するセキュリティプロファイル、ログ設定を持つ。</dd>
+
+      <dt>Address / Service オブジェクト</dt>
+      <dd>ポリシーで参照する部品。Address は IP・サブネット・FQDN・IP範囲・地理(GeoIP)、Service はプロトコル+ポート。グループ化して束ねられる。</dd>
+
+      <dt>Normalized Interface<span class="yomi">正規化インターフェース</span></dt>
+      <dd>FortiManager 特有の重要概念。ポリシーに書く「LAN」「WAN」などの論理 IF 名を、機種・デバイスごとの実ポート(<code>port1</code> 等)にマッピングする仕組み。ADOM 作成時に全 FortiGate モデル向けのデフォルトマッピングが自動生成され、per-device マッピングは per-platform より優先される。1 つのポリシーパッケージを異機種混在の複数台に配れるのはこれのおかげ。</dd>
+
+      <dt>Zone<span class="yomi">ゾーン</span></dt>
+      <dd>FortiGate 側で複数のインターフェースを 1 つの論理名に束ねたもの。ポリシーの IF 指定をゾーンで書くと物理構成変更に強い。</dd>
+    </dl>
+    <dl>
+      <dt>Security Profile<span class="yomi">セキュリティプロファイル / UTM プロファイル</span></dt>
+      <dd>ポリシー行に付与する検査機能。AntiVirus、IPS、Web Filter、Application Control、DNS Filter など。HTTPS の中身まで検査するには併せて SSL Inspection(復号)の設定が必要。</dd>
+
+      <dt>FortiGuard<span class="yomi">フォーティガード</span></dt>
+      <dd>Fortinet のクラウド配信サービス。IPS シグネチャ、ウイルス定義、Web サイト分類、アプリ識別 DB を自動配信する。サブスクリプション契約が前提で、切れると検査が形骸化する。</dd>
+
+      <dt>FGFM<span class="yomi">FortiGate–FortiManager プロトコル</span></dt>
+      <dd>管理通信プロトコル。SSL 上で動き <code>TCP 541</code>(IPv6 は <code>TCP 542</code>)。機器追加時の「Authorize(承認)」でトンネルが張られる。切れていると Install できない。</dd>
+
+      <dt>Install / Import / Retrieve</dt>
+      <dd><strong>Install</strong> = FortiManager → 実機へ反映(<code>terraform apply</code> 相当)。<strong>Import</strong> = 実機のポリシー・オブジェクトを ADOM DB へ取り込む(初回追加時・ドリフト解消時)。<strong>Retrieve</strong> = 実機の全設定を Device DB へ吸い上げる。</dd>
+
+      <dt>Revision<span class="yomi">リビジョン</span></dt>
+      <dd>Install や Retrieve のたびに保存される設定スナップショット。Device Manager から履歴の閲覧・比較(Diff)・ロールバックができる。</dd>
+
+      <dt>Workspace Mode<span class="yomi">ワークスペースモード</span></dt>
+      <dd>排他制御。有効時は ADOM が読み取り専用になり、編集前に <strong>Lock</strong>、編集後に <strong>Save → Unlock</strong> が必須。ADOM 単位/ポリシーパッケージ単位でロックできる。さらに承認フロー付きの <strong>Workflow Mode</strong>(セッション作成 → 承認者が承認)を重ねられる環境もある。</dd>
+
+      <dt>Provisioning Template<span class="yomi">プロビジョニングテンプレート</span></dt>
+      <dd>ポリシー以外のデバイス設定(DNS、NTP、SNMP、管理者、SD-WAN など)を型として複数台へ配る仕組み。System Template / CLI Template などがある。</dd>
+
+      <dt>HA<span class="yomi">High Availability</span></dt>
+      <dd>FortiGate 2 台のアクティブ/パッシブ構成が一般的。FortiManager からは HA ペアが 1 台として見え、Install も 1 回でよい(ペア間の同期は FortiGate が自動で行う)。</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="sec4">
+  <h2><span class="secno">04</span>FortiManager の画面構成 — どこで何を設定するか</h2>
+  <p class="h2sub">左メニュー(ペイン)ごとの守備範囲。日常作業の 9 割は上 2 つ</p>
+
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>メニュー</th><th>やること</th></tr></thead>
+    <tbody>
+      <tr><td>Policy &amp; Objects</td><td><strong>日常作業の主戦場。</strong>ファイアウォールポリシーの追加・編集、Address/Service オブジェクト、セキュリティプロファイル、Normalized Interface の管理。Policy Package を選んで編集する。</td></tr>
+      <tr><td>Device Manager</td><td>管理対象 FortiGate の一覧と<strong>同期ステータス(§6)</strong>。機器の追加(Add Device)、インターフェース・静的ルートなどデバイス固有設定(Device DB)の編集、リビジョン履歴、ファームウェア管理、Install の実行。</td></tr>
+      <tr><td>Provisioning Templates<br>(Device Manager 内)</td><td>DNS/NTP/SNMP/管理者などの共通設定テンプレート、CLI テンプレート、SD-WAN テンプレートの管理と割り当て。</td></tr>
+      <tr><td>AP / Switch / Extender Manager</td><td>FortiAP(無線)・FortiSwitch を FortiGate 経由で管理している場合のみ使用。</td></tr>
+      <tr><td>VPN Manager</td><td>拠点間 IPsec VPN をトポロジとして集中定義する場合に使用(使わず各ポリシーパッケージで書く運用もある)。</td></tr>
+      <tr><td>FortiGuard</td><td>シグネチャ配信の状態確認、FortiManager をローカル配信サーバにする設定。</td></tr>
+      <tr><td>System Settings</td><td>FortiManager 自体の設定。ADOM の作成・切替、管理者アカウントと権限、Workspace Mode、Event Log(操作監査)、バックアップ。</td></tr>
+      <tr><td>Log View / FortiView</td><td>FortiAnalyzer 機能が有効な場合のログ検索・可視化(別筐体 FortiAnalyzer 運用ならそちらで見る)。</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>覚え方はシンプルに: <strong>「ルールを書くのは Policy &amp; Objects、箱(実機)の面倒を見るのと反映するのは Device Manager」</strong>。画面上部に現在の ADOM 名が表示されているので、作業前に必ず正しい ADOM にいるか確認してください。</p>
+
+  <h3>デバイス固有設定とポリシーの境界(= Device DB と ADOM DB の境界)</h3>
+  <ul>
+    <li><strong>Device Manager 側(機器ごとに違うもの / Device DB)</strong>: インターフェースの IP、静的ルート/ルーティング、DNS、HA 設定、ホスト名</li>
+    <li><strong>Policy &amp; Objects 側(共通化したいもの / ADOM DB)</strong>: ファイアウォールポリシー、Address/Service、NAT ルール、セキュリティプロファイル、Normalized Interface</li>
+  </ul>
+  <div class="aws-note"><span class="tag">AWS でいうと</span>Device Manager が EC2 インスタンス個々の ENI・ルートテーブル設定、Policy &amp; Objects が Firewall Manager で一元定義するルールポリシー、という住み分けに近いです。</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="sec5">
+  <h2><span class="secno">05</span>設定変更の基本フロー</h2>
+  <p class="h2sub">どんな変更でもこの型。plan → apply の感覚で</p>
+
+  <ol class="flow">
+    <li>
+      <span class="step-title">ADOM を選び、(Workspace Mode なら)Lock する</span>
+      <span class="step-where">画面上部の ADOM 表示 / バナーの Lock アイコン</span>
+      <p>正しい ADOM にいるかを最初に確認。Workspace Mode 有効時は ADOM が読み取り専用のため、Lock しないと編集できない。Lock できない場合は他の管理者が保持中 — 声をかけて解放してもらう。</p>
+    </li>
+    <li>
+      <span class="step-title">オブジェクトを用意する</span>
+      <span class="step-where">Policy &amp; Objects → Object Configurations</span>
+      <p>ポリシーで使う Address(宛先サーバの IP や FQDN)と Service(ポート)を先に作る。<strong>作成前に必ず既存を検索</strong> — 同じ IP のオブジェクトが乱立すると運用が崩壊する。</p>
+    </li>
+    <li>
+      <span class="step-title">ポリシーを編集する</span>
+      <span class="step-where">Policy &amp; Objects → 対象の Policy Package</span>
+      <p>Create New でポリシー行を追加し、<strong>正しい位置に並べる</strong>(上から評価されるため。右クリック → Insert Above/Below が確実)。ログ設定(Log Allowed Traffic: All Sessions)を有効にしておくと後の調査が楽。</p>
+    </li>
+    <li>
+      <span class="step-title">Save する(Workspace Mode の場合)</span>
+      <span class="step-where">Save ボタン</span>
+      <p>この時点ではまだ FortiManager のデータベース内の変更にすぎず、<em>実機には一切反映されていない</em>。</p>
+    </li>
+    <li>
+      <span class="step-title">Install Wizard で差分をプレビューする</span>
+      <span class="step-where">Install → Install Wizard → Policy Package &amp; Device Settings</span>
+      <p>対象デバイスを選び、<strong>Install Preview</strong> で実機へ送られる CLI 差分を確認する。自分の変更「だけ」が含まれているか、他人の未反映変更や意図しない削除行(<code>delete</code> / <code>unset</code>)が混ざっていないかを見る。Terraform の plan レビューと同じ位置づけ。</p>
+    </li>
+    <li>
+      <span class="step-title">Install を実行する</span>
+      <span class="step-where">Install Wizard の最終確認</span>
+      <p>FGFM トンネル経由で実機に反映される。完了後、Device Manager で対象機器が <strong>Synchronized</strong>(緑)になっていることを確認。リビジョンが自動保存される。</p>
+    </li>
+    <li>
+      <span class="step-title">動作確認して Unlock する</span>
+      <span class="step-where">Log View / 対象システム + Unlock</span>
+      <p>通信が通るか(または止まるか)を確認。問題があればリビジョン比較で原因を特定し、必要なら前のリビジョンへ戻す(§8 レシピ参照)。Unlock を忘れると他の管理者が作業できない。</p>
+    </li>
+  </ol>
+
+  <div class="warn"><span class="tag">注意</span>Install は Policy Package + Device Settings 全体の同期であり、自分の 1 行だけを反映する操作ではありません。他の人の未 Install 変更が溜まっていると一緒に反映されます。だからこそプレビュー確認と、チームでの「編集したら Install まで責任を持つ」ルールが重要です。</div>
+
+  <h3>変更作業チェックリスト(印刷して使える)</h3>
+  <ul class="checklist">
+    <li>正しい ADOM にいることを画面上部で確認した</li>
+    <li>(Workspace Mode)ADOM / パッケージを Lock した</li>
+    <li>既存オブジェクト・既存ポリシーで代替できないことを確認した(そもそも変更不要では?)</li>
+    <li>ポリシーの挿入位置を、上下の行と Implicit Deny を意識して決めた</li>
+    <li>ログ設定を有効にした</li>
+    <li>Install Preview の差分が自分の意図した行だけであることを確認した(想定外の <code>delete</code> がない)</li>
+    <li>Install 後に Device Manager のステータスが Synchronized に戻った</li>
+    <li>実際の通信で動作確認した(Log View でポリシー ID ヒットを確認)</li>
+    <li>戻せるようにロールバック先のリビジョン番号を控えた</li>
+    <li>(Workspace Mode)Save → Unlock まで完了した</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="sec6">
+  <h2><span class="secno">06</span>同期ステータスの読み方 — Device Manager の信号機</h2>
+  <p class="h2sub">実務で最初に混乱するポイント。ここが読めると障害対応が速くなる</p>
+
+  <p>Device Manager の機器一覧には <strong>Config Status</strong> と <strong>Policy Package Status</strong> の 2 つの状態が表示されます。意味と対処:</p>
+
+  <div class="tablewrap">
+  <table class="wraphead">
+    <thead><tr><th>表示</th><th>意味</th><th>対処</th></tr></thead>
+    <tbody>
+      <tr><td><span class="st-ok">Synchronized</span></td><td>FortiManager の最新リビジョンと実機設定が一致している正常状態。</td><td>不要。</td></tr>
+      <tr><td><span class="st-warn">Modified</span></td><td>FortiManager 側で編集したが、まだ Install していない。</td><td>意図した変更なら Install する。誰の変更か不明なら Install Preview で内容確認。</td></tr>
+      <tr><td><span class="st-warn">Auto-update</span></td><td>実機側で直接変更が行われ、FortiManager が FGFM 経由で検知して <strong>Device DB に自動取り込み済み</strong>。</td><td>変更内容をリビジョン Diff で確認。ポリシー関連なら Import で ADOM DB にも反映しないと次回 Install で消える。</td></tr>
+      <tr><td><span class="st-bad">Conflict</span></td><td>実機側の直接変更が Policy Package 管理下のオブジェクト/ポリシーと衝突している。または auto-update に失敗した。</td><td><strong>放置禁止。</strong>実機の変更を活かすなら Retrieve + Import Policy、捨てるなら Install で上書き。判断してから Install する。</td></tr>
+      <tr><td><span class="st-bad">Out of Sync</span></td><td>最新リビジョンと実機設定が一致していない(未取得の直接変更がある等)。</td><td>Retrieve して差分を確認してから方針を決める。</td></tr>
+      <tr><td><span class="st-bad">Connection Down</span></td><td>FGFM トンネルが切れている。</td><td>実機の死活、経路上の <code>TCP 541</code>、実機側 <code>central-management</code> 設定を確認(§9 に診断コマンド)。</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="aws-note"><span class="tag">AWS でいうと</span>CloudFormation のドリフト検出結果に「IN_SYNC / MODIFIED / DRIFTED」があるのと同じ構図です。違いは、FortiManager は次の Install(apply)で<strong>ドリフトを黙って潰す</strong>こと。ドリフトを取り込みたければ Install の前に Import が必要、と覚えてください。</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="sec7">
+  <h2><span class="secno">07</span>ポリシーの仕組み — 1 行の読み方</h2>
+  <p class="h2sub">ポリシー表を読めれば FortiGate は半分わかったのと同じ</p>
+
+  <p>ファイアウォールポリシー 1 行の主な列:</p>
+
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>列</th><th>意味</th><th>例</th></tr></thead>
+    <tbody>
+      <tr><td>Incoming Interface</td><td>トラフィックが入ってくる IF / ゾーン(Normalized Interface 名)</td><td><code>lan-zone</code></td></tr>
+      <tr><td>Outgoing Interface</td><td>出ていく IF / ゾーン</td><td><code>wan1</code></td></tr>
+      <tr><td>Source</td><td>送信元 Address(+ ユーザ/デバイス条件も可)</td><td><code>net-internal-10.0.0.0/8</code></td></tr>
+      <tr><td>Destination</td><td>宛先 Address</td><td><code>fqdn-example.com</code></td></tr>
+      <tr><td>Service</td><td>プロトコル/ポート</td><td><code>HTTPS</code></td></tr>
+      <tr><td>Action</td><td><code>ACCEPT</code> / <code>DENY</code></td><td><code>ACCEPT</code></td></tr>
+      <tr><td>NAT</td><td>送信元 NAT の有無(出口 IF の IP に変換など)</td><td>インターネット向けは通常 ON</td></tr>
+      <tr><td>Security Profiles</td><td>適用する検査(AV / IPS / Web Filter…)</td><td><code>default</code> IPS など</td></tr>
+      <tr><td>Log</td><td>ログを取るか(Security Events のみ / All Sessions)</td><td>調査性重視なら All Sessions</td></tr>
+      <tr><td>Hit Count</td><td>その行にマッチした累計(直近利用の確認に使う)</td><td>棚卸しの根拠に</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>評価ルール(ここが AWS と一番違う)</h3>
+  <ul>
+    <li><strong>上から順に評価し、最初にマッチした行だけ</strong>が適用される。以降の行は見ない。</li>
+    <li>どの行にもマッチしなければ、表の最下部にある <strong>Implicit Deny(暗黙の拒否)</strong> で破棄される。つまり「許可していないものはすべて拒否」。</li>
+    <li><strong>Implicit Deny はデフォルトでログを取らない。</strong>「拒否されたはずの通信がログに出ない」と混乱したらこれ。調査時は Implicit Deny 行のログを有効にするか、明示的な Deny+Log 行を最下部に置く。</li>
+    <li>ステートフルなので、<em>行きの通信を許可すれば戻りの応答パケットは自動で許可</em>される。SG と同じ感覚でよく、NACL のような戻り用ルールは不要。</li>
+    <li>広い許可(例: <code>all → all</code>)を上の方に置くと、下の細かい制御行が永遠に評価されない。<strong>「具体的な行ほど上、広い行ほど下」</strong>が原則。</li>
+    <li>ポリシーを変更すると、既存の確立済みセッションは原則そのまま維持される(FortiOS の <code>firewall-session-dirty</code> 設定に依存)。「変更したのに既存接続が切れない/新規だけ挙動が変わる」ように見えるのはこのため。確実に効かせたい場合は該当セッションをクリアする(§9)。</li>
+  </ul>
+
+  <h3>NAT の基本</h3>
+  <ul>
+    <li><strong>送信元 NAT(SNAT)</strong>: 内部 → インターネットのポリシーで「NAT 有効」にすると、出口 IF の IP に変換される。複数のグローバル IP を使い分けるときは <em>IP Pool</em> を作って指定する。</li>
+    <li><strong>宛先 NAT(DNAT)= Virtual IP(VIP)</strong>: 外部からの公開(グローバル IP → 内部サーバ)は <em>VIP オブジェクト</em>を作り、それをポリシーの宛先に指定する。ポートフォワードも VIP で設定する。</li>
+    <li>環境によってはポリシー行の NAT フラグではなく <em>Central NAT</em>(SNAT/DNAT を独立したテーブルで管理するモード)が使われていることもある。既存環境がどちらのモードかを最初に確認する。</li>
+  </ul>
+
+  <h3>セキュリティプロファイル(UTM)</h3>
+  <p>ポリシー行はあくまで「通す/通さない」。<em>通した通信の中身を検査する</em>のがセキュリティプロファイルで、行ごとに付け外しします。代表的なもの:</p>
+  <ul>
+    <li><strong>IPS</strong> — 攻撃シグネチャ検知・遮断(Network Firewall の Suricata ルール相当)</li>
+    <li><strong>AntiVirus</strong> — ファイルのマルウェア検査</li>
+    <li><strong>Web Filter</strong> — URL カテゴリによる閲覧制御</li>
+    <li><strong>Application Control</strong> — ポートによらずアプリ(Teams、BitTorrent 等)を識別して制御</li>
+    <li><strong>SSL Inspection</strong> — HTTPS を復号して上記の検査を可能にする前提設定。フル復号(deep-inspection)はクライアントへの CA 証明書配布が必要で導入ハードルが高いため、まず「証明書検査のみ(certificate-inspection)」で始める組織が多い</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="sec8">
+  <h2><span class="secno">08</span>よくある作業レシピ</h2>
+  <p class="h2sub">最初の数か月で頼まれがちな作業の手順テンプレ</p>
+
+  <details class="recipe" open>
+    <summary>「社内から新しい SaaS への通信を許可して」</summary>
+    <div class="body">
+      <ol>
+        <li><span class="kbd-path">Policy &amp; Objects → Object Configurations → Addresses</span> で宛先の Address を作成。SaaS なら Type を <strong>FQDN</strong>(例: <code>*.example-saas.com</code>)にすると IP 変動に追従できる。FQDN 解決は FortiGate の DNS 設定に依存する点に注意。</li>
+        <li>対象の <span class="kbd-path">Policy Package</span> を開き、既存の類似ポリシー(社内→インターネット許可)の近くに Create New。Source は社内ネットワーク、Destination は作成した FQDN、Service は <code>HTTPS</code>、Action <code>ACCEPT</code>、NAT 有効、ログ有効。</li>
+        <li>既存の広い許可行より<strong>上</strong>に置く必要があるか確認(既存行で既に通っているなら追加自体が不要なこともある — まず Log View でその通信がどのポリシーにヒットしているか見ると早い)。</li>
+        <li>Install Wizard → プレビュー確認 → Install → Log View でヒット確認。</li>
+      </ol>
+    </div>
+  </details>
+
+  <details class="recipe">
+    <summary>「この通信、通ってる? 止まってる? を調べて」(切り分けの型)</summary>
+    <div class="body">
+      <p>順番に見る。多くは 1〜2 で決着する:</p>
+      <ol>
+        <li><strong>ログを見る</strong> — <span class="kbd-path">Log View</span> で送信元/宛先 IP でフィルタ。各ログに<strong>どのポリシー ID にマッチしたか</strong>が出る。Deny なら明示 Deny か Implicit Deny(policy ID 0)かが分かる。ログに出ない場合、Implicit Deny のログ無効(§7)か、そもそも FortiGate に届いていない可能性。</li>
+        <li><strong>どのポリシーに当たるか机上確認</strong> — FortiGate GUI の <strong>Policy Lookup</strong>(Firewall Policy 画面上部)に 5-tuple を入れると、マッチする行を教えてくれる。</li>
+        <li><strong>パケットが届いているか</strong> — 実機 CLI で <code>diagnose sniffer packet</code>(§9)。届いていなければルーティング/上流の問題。</li>
+        <li><strong>判定の内訳を見る</strong> — <code>diagnose debug flow</code>(§9)で「どのルートを引き、どのポリシーで allow/deny されたか」を 1 パケットずつ追える。最終兵器。</li>
+      </ol>
+    </div>
+  </details>
+
+  <details class="recipe">
+    <summary>「不要になったルールを消して」</summary>
+    <div class="body">
+      <ol>
+        <li>いきなり消さない。まず対象ポリシー行の <strong>Hit Count</strong> と Log View で<strong>直近もヒットしているか</strong>を確認。</li>
+        <li>使われていそうなら、削除の前に右クリック → <strong>Disable(無効化)</strong>して一定期間(例: 2〜4 週間)様子を見るのが安全。</li>
+        <li>影響なしを確認してから削除し、参照されなくなった Address/Service オブジェクトも掃除(オブジェクト右クリック → <strong>Where Used</strong> で参照ゼロを確認してから)。</li>
+      </ol>
+    </div>
+  </details>
+
+  <details class="recipe">
+    <summary>「さっきの Install で障害った。戻して」(ロールバック)</summary>
+    <div class="body">
+      <ol>
+        <li><span class="kbd-path">Device Manager → 対象機器 → Revision History</span> を開く。Install ごとにリビジョンが残っている。</li>
+        <li>問題の Install の<strong>前後のリビジョンを Diff</strong> して、何が変わったかをまず特定する(原因不明のまま戻さない)。</li>
+        <li>戻すと決めたら対象リビジョンを選んで <strong>Revert</strong>。これは Device DB を過去状態に戻す操作なので、続けて <strong>Install して実機に反映</strong>するまでがロールバック。</li>
+        <li>戻した後、ADOM DB(ポリシーパッケージ)側も原因行を修正しておかないと、次の Install で同じ事故が再発する。</li>
+      </ol>
+    </div>
+  </details>
+
+  <details class="recipe">
+    <summary>「新しい FortiGate を FortiManager 管理下に入れて」</summary>
+    <div class="body">
+      <ol>
+        <li>FortiGate 側で最低限のネットワーク設定をした上で、CLI で FortiManager を指す:
+<pre><code>config system central-management
+    set type fortimanager
+    set fmg &lt;FortiManagerのIP&gt;
+end</code></pre>
+        または FortiManager の <span class="kbd-path">Device Manager → Add Device</span> から Discover する。</li>
+        <li>FortiManager 側で <strong>Authorize(承認)</strong>すると FGFM トンネル(TCP 541)が確立する。</li>
+        <li>既存設定がある機器なら <strong>Import Policy</strong> ウィザードで実機のポリシー・オブジェクトを ADOM DB へ取り込む(<strong>ここを飛ばして Install すると実機設定が消える</strong>。最重要ステップ)。</li>
+        <li>以後はすべて FortiManager 側で編集 → Install。</li>
+      </ol>
+    </div>
+  </details>
+
+  <details class="recipe">
+    <summary>「Conflict って表示が出てる。どうすれば?」</summary>
+    <div class="body">
+      <ol>
+        <li>誰かが実機を直接変更した合図(§6)。まず<strong>変更内容の特定</strong>: Device Manager → Revision History → Retrieve して最新を取得し、直前リビジョンと Diff。</li>
+        <li>緊急対応など<strong>正当な変更なら</strong>: Import Policy で ADOM DB に取り込み、FortiManager 側を正にする。</li>
+        <li><strong>不要・不明な変更なら</strong>: 変更者を確認の上、Install で FortiManager 側の設定に戻す(直接変更は消える)。</li>
+        <li>再発防止: 実機の管理者アカウントを絞る/直接変更したら必ず申告するルールを徹底。</li>
+      </ol>
+    </div>
+  </details>
+</section>
+
+<!-- ============================================================ -->
+<section id="sec9">
+  <h2><span class="secno">09</span>CLI チートシート — 調査は実機、変更は FortiManager</h2>
+  <p class="h2sub">読み取り専用の診断コマンドは実機で叩いても競合しない。SSH して使う</p>
+
+  <h3>FortiGate: 状態確認</h3>
+  <pre><code><span class="cmt"># 機種・FortiOSバージョン・HA状態のサマリ</span>
+get system status
+
+<span class="cmt"># インターフェースとIP一覧</span>
+get system interface physical
+
+<span class="cmt"># ルーティングテーブル</span>
+get router info routing-table all
+
+<span class="cmt"># FortiGuard ライセンスとシグネチャバージョン</span>
+diagnose autoupdate versions
+
+<span class="cmt"># FortiManager との接続状態(FGFMトンネル)</span>
+diagnose fdsm central-mgmt-status
+get system central-management</code></pre>
+
+  <h3>FortiGate: パケットキャプチャ(tcpdump 相当)</h3>
+  <pre><code><span class="cmt"># 書式: diagnose sniffer packet &lt;IF&gt; '&lt;filter&gt;' &lt;verbose&gt; &lt;count&gt; &lt;timestamp&gt;</span>
+<span class="cmt"># 例: 全IFで 10.0.0.5 と 443/tcp の通信を、IF名付き(verbose 4)で100パケット</span>
+diagnose sniffer packet any 'host 10.0.0.5 and port 443' 4 100 a
+
+<span class="cmt"># Ctrl+C で停止。filter は tcpdump 構文</span></code></pre>
+
+  <h3>FortiGate: どのポリシーで判定されたかを追う(debug flow)</h3>
+  <pre><code>diagnose debug flow filter addr 10.0.0.5
+diagnose debug flow filter port 443
+diagnose debug flow trace start 10   <span class="cmt"># 10パケット分追跡</span>
+diagnose debug enable
+
+<span class="cmt"># → 出力に "Allowed by Policy-4" / "Denied by forward policy check" 等が出る</span>
+
+<span class="cmt"># 終わったら必ず全部止める</span>
+diagnose debug disable
+diagnose debug flow filter clear
+diagnose debug reset</code></pre>
+
+  <h3>FortiGate: セッションテーブル</h3>
+  <pre><code><span class="cmt"># 特定宛先のセッションを見る</span>
+diagnose sys session filter dst 203.0.113.10
+diagnose sys session list
+
+<span class="cmt"># フィルタに一致するセッションを切る(ポリシー変更を即時に効かせたい時)</span>
+diagnose sys session clear   <span class="cmt"># ※filter未設定だと全セッション消えるので必ずfilterを先に</span></code></pre>
+
+  <h3>FortiManager 側(トラブル時)</h3>
+  <pre><code><span class="cmt"># 管理下デバイスとFGFMセッションの状態</span>
+diagnose dvm device list
+diagnose fgfm session-list</code></pre>
+
+  <div class="warn"><span class="tag">注意</span><code>diagnose debug</code> 系は出力が大量に流れて実機 CPU にも負荷をかけます。フィルタを必ず先に設定し、終わったら <code>diagnose debug reset</code> まで実行して片付けるのが作法です。また <code>diagnose sys session clear</code> はフィルタなしで実行すると全ユーザーのセッションを切断する事故になります。</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="sec10">
+  <h2><span class="secno">10</span>落とし穴と運用ルール</h2>
+  <p class="h2sub">先人が踏んだ地雷リスト。最初に読んでおくと事故が減る</p>
+
+  <div class="tablewrap">
+  <table class="wraphead">
+    <thead><tr><th>落とし穴</th><th>何が起きるか / 対策</th></tr></thead>
+    <tbody>
+      <tr><td>実機を直接編集してしまう</td><td>ステータスが Auto-update / Conflict になり(§6)、ポリシー関連の直接変更は<strong>次の Install で上書きされて消える</strong>。緊急でやむを得ず直接変更した場合は、必ず事後に Retrieve + Import で FortiManager へ取り込む。</td></tr>
+      <tr><td>プレビューを見ずに Install</td><td>他人の未反映変更・意図しないオブジェクト変更まで一緒に流れる。<strong>Install Preview の確認を必須手順にする</strong>。特に想定外の <code>delete</code>/<code>unset</code> 行は事故の前兆。</td></tr>
+      <tr><td>初回 Import を飛ばして Install</td><td>稼働中 FortiGate の既存設定が FortiManager 側の空のパッケージで上書きされ、<strong>全断</strong>。機器追加時は Import Policy が最重要ステップ。</td></tr>
+      <tr><td>ポリシーの並び順ミス</td><td>広い許可/拒否行の下に置いた新規行が一度も評価されない。「追加したのに効かない」の原因第 1 位。挿入位置を常に意識する。</td></tr>
+      <tr><td>「変更したのに効かない」(セッション残留)</td><td>確立済みセッションは原則ポリシー変更後も維持される。新規接続で確認するか、フィルタを設定した上でセッションクリア(§9)。</td></tr>
+      <tr><td>ADOM の選び間違い</td><td>別環境(別部門・検証環境)のポリシーを編集してしまう。作業開始時に画面上部の ADOM 名を確認する習慣を。</td></tr>
+      <tr><td>Lock の放置(Workspace Mode)</td><td>他の管理者が編集できず作業が止まる。編集が終わったら Save → Unlock まで完了させる。ロック解除の権限(lock override)を持つ管理者を決めておく。</td></tr>
+      <tr><td>オブジェクトの乱立</td><td>同じ IP の Address が <code>server1</code> <code>srv-01</code> <code>10.0.0.5</code> と 3 つできると、変更漏れ・削除ミスの温床に。命名規則を決め、作成前に検索する。</td></tr>
+      <tr><td>Install の時間帯</td><td>誤設定なら即障害になるため、影響の大きい変更は業務時間外+ロールバック手順(戻すリビジョン番号の控え、§8)を用意して実施する。</td></tr>
+      <tr><td>ADOM / FortiOS バージョン不一致</td><td>FortiGate のファームウェアを上げると ADOM バージョンとズレて新機能が編集できない・警告が出る。アップグレードは「FortiManager 本体 → ADOM → FortiGate」の順で計画する。</td></tr>
+      <tr><td>FortiGuard ライセンス切れ</td><td>IPS/AV シグネチャや Web フィルタ分類の更新が止まり、検査が形骸化する。ダッシュボードのライセンス状態を定期確認(実機では <code>diagnose autoupdate versions</code>)。</td></tr>
+      <tr><td>FortiManager 自体のバックアップ忘れ</td><td>FortiManager が単一障害点になる。System Settings からのスケジュールバックアップ(外部 FTP/SFTP へ)を設定しておく。</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="aws-note"><span class="tag">AWS でいうと</span>「実機直接編集の禁止」は、Terraform 管理下のリソースをコンソールで手動変更しないルールと同じ発想です。FortiManager が唯一の Source of Truth、Install が apply、Import がドリフトの取り込み、と覚えれば運用規律はほぼ AWS の IaC と同型です。</div>
+
+  <h3>最初の 1 週間でやると良いこと</h3>
+  <ol>
+    <li>読み取り専用で画面を巡回: ADOM 構成 → Device Manager の機器一覧と同期状態 → Policy Package の中身 → 既存ポリシーの上位 10 行を読む</li>
+    <li>既存の命名規則(オブジェクト名・ポリシーのコメント欄)と、Workspace Mode の有無・Central NAT の有無を確認する</li>
+    <li>Log View で適当な通信を検索し、「ログ → マッチしたポリシー行」を往復できるようにする</li>
+    <li>実機に SSH して §9 の状態確認コマンド(読み取り専用)を一通り叩いてみる</li>
+    <li>変更は最初、先輩のレビュー付きで §5 のフローを 1 周する(小さな Address 追加などから)</li>
+  </ol>
+</section>
+
+<footer>
+  <p>本ガイドは FortiManager / FortiOS 7.x 世代の一般的な構成を前提とした概説です。メニュー名や画面構成はバージョンにより多少異なるため、正確な手順は自組織のバージョンに対応する公式ドキュメントで確認してください。主要前提は 2026-07-07 に再確認済み。主な根拠資料:</p>
+  <ul>
+    <li><a href="https://docs.fortinet.com/document/fortimanager/7.6.0/fortigate-fortimanager-communications-protocol-guide/621612/protocol-components">FGFM Communications Protocol Guide(TCP 541 / IPv6 542)</a></li>
+    <li><a href="https://docs.fortinet.com/document/fortimanager/7.6.4/administration-guide/36781/normalized-interfaces">FortiManager Administration Guide — Normalized interfaces</a></li>
+    <li><a href="https://docs.fortinet.com/document/fortimanager/7.6.0/administration-guide/357486/locking-an-adom">FortiManager Administration Guide — Locking an ADOM(Workspace Mode)</a></li>
+    <li><a href="https://docs.fortinet.com/document/fortimanager/7.6.6/administration-guide/229356/auto-update-and-auto-retrieve">FortiManager Administration Guide — Auto-update and auto-retrieve</a></li>
+    <li><a href="https://community.fortinet.com/t5/FortiManager/Technical-Tip-FortiManager-device-settings-and-sync-status/ta-p/191873">Fortinet Community — Device settings and sync status conditions</a></li>
+    <li><a href="https://community.fortinet.com/t5/FortiManager/Technical-Tip-How-to-fix-synchronization-issue-in-FortiManager/ta-p/223802">Fortinet Community — How to fix synchronization issue</a></li>
+  </ul>
+</footer>
+
+</div>

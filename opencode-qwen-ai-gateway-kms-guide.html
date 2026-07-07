@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenCode + Qwen + AI Gateway + KMS セキュリティ設計ガイド</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --card: #ffffff;
+    --ink: #1f2430;
+    --sub: #5b6472;
+    --accent: #ff6a00;      /* Alibaba orange */
+    --accent2: #1a56db;
+    --ok: #0e7a4d;
+    --warn: #b45309;
+    --bad: #b91c1c;
+    --line: #e3e7ee;
+    --code-bg: #23272e;
+    --code-ink: #e6e8eb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.75;
+  }
+  header {
+    background: linear-gradient(135deg, #1c2333 0%, #2b3550 100%);
+    color: #fff;
+    padding: 44px 24px 36px;
+  }
+  header .wrap { max-width: 980px; margin: 0 auto; }
+  header h1 { margin: 0 0 10px; font-size: 1.7rem; letter-spacing: .02em; }
+  header p { margin: 0; color: #c3cbdc; font-size: .95rem; }
+  header .badge {
+    display: inline-block; background: var(--accent); color:#fff;
+    border-radius: 4px; padding: 2px 10px; font-size: .78rem; margin-bottom: 14px;
+    letter-spacing: .05em;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 24px 80px; }
+  section {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 26px 30px; margin: 22px 0;
+  }
+  h2 {
+    font-size: 1.22rem; margin: 0 0 16px; padding-bottom: 10px;
+    border-bottom: 2px solid var(--accent);
+  }
+  h2 .no { color: var(--accent); margin-right: 8px; font-variant-numeric: tabular-nums; }
+  h3 { font-size: 1.02rem; margin: 22px 0 8px; color: var(--accent2); }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0; padding-left: 1.5em; }
+  li { margin: 4px 0; }
+  code {
+    background: #eef1f6; border-radius: 4px; padding: 1px 6px;
+    font-family: "SFMono-Regular", Consolas, Menlo, monospace; font-size: .86em;
+    word-break: break-all;
+  }
+  pre {
+    background: var(--code-bg); color: var(--code-ink); border-radius: 8px;
+    padding: 16px 18px; overflow-x: auto; font-size: .84rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; }
+  table {
+    width: 100%; border-collapse: collapse; margin: 12px 0; font-size: .9rem;
+  }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: #f0f3f8; font-weight: 600; white-space: nowrap; }
+  .tablewrap { overflow-x: auto; }
+  .verdict {
+    border-left: 5px solid var(--ok); background: #ecf8f1;
+    border-radius: 6px; padding: 14px 18px; margin: 14px 0;
+  }
+  .caution {
+    border-left: 5px solid var(--warn); background: #fdf4e7;
+    border-radius: 6px; padding: 14px 18px; margin: 14px 0;
+  }
+  .danger {
+    border-left: 5px solid var(--bad); background: #fbeeee;
+    border-radius: 6px; padding: 14px 18px; margin: 14px 0;
+  }
+  .pill { display:inline-block; border-radius: 999px; padding: 1px 10px; font-size: .76rem; font-weight:600; }
+  .pill.ok   { background:#d9f2e5; color: var(--ok); }
+  .pill.warn { background:#fbe8cf; color: var(--warn); }
+  .pill.bad  { background:#f7d9d9; color: var(--bad); }
+  .arch {
+    background: #10141d; color: #d9dee8; border-radius: 8px;
+    padding: 20px; overflow-x: auto; font-family: Consolas, Menlo, monospace;
+    font-size: .8rem; line-height: 1.5; white-space: pre;
+  }
+  .check li { list-style: none; position: relative; padding-left: 1.7em; }
+  .check li::before {
+    content: "☐"; position: absolute; left: 0; color: var(--accent2); font-size: 1.05em;
+  }
+  footer { max-width: 980px; margin: 0 auto; padding: 0 24px 40px; color: var(--sub); font-size: .8rem; }
+  a { color: var(--accent2); }
+  .toc { columns: 2; column-gap: 32px; font-size: .92rem; }
+  .toc li { break-inside: avoid; }
+  @media (max-width: 640px) { .toc { columns: 1; } section { padding: 20px 18px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="badge">SECURITY DESIGN GUIDE</span>
+    <h1>OpenCode + Qwen (Alibaba Cloud) + AI Gateway + KMS<br>生成AI利用のセキュリティ設計ガイド</h1>
+    <p>「この4点セットはベストプラクティスか？」への回答と、そう言えるための具体的な設定条件 ｜ 2026-07-04 作成 / 2026-07-07 公式Docs再確認</p>
+  </div>
+</header>
+<main>
+
+<section>
+  <h2><span class="no">0</span>結論（TL;DR）</h2>
+  <div class="verdict">
+    <strong>方向性はベストプラクティスに合致する。</strong>ただし「4つを並べただけ」では不十分で、
+    <strong>ベスプラになるかどうかは各コンポーネントの設定次第。</strong>
+    エンタープライズで推奨される「LLM Egress Gateway パターン」（すべてのLLM呼び出しを1つの関所に集約し、
+    鍵・ログ・レート制限・コンテンツ検査を集中管理する）そのものであり、AWSで言えば
+    「Bedrock + API Gateway/プロキシ + Secrets Manager」と同型の構成。
+  </div>
+  <p>ベスプラと言い切るために満たすべき3条件:</p>
+  <ol>
+    <li><strong>クライアント(OpenCode)は Gateway しか知らない</strong> — Model Studio の本物のAPIキーは端末に置かず、KMS経由でGatewayだけが保持する。</li>
+    <li><strong>Gateway で消費者ごとの認証・クォータ・ログを取る</strong> — 「誰が・いつ・どのモデルに・何トークン」を追跡できる。</li>
+    <li><strong>KMS のシークレットはローテーションされ、RAM で最小権限化されている</strong> — 取り出せるのはGatewayのロールだけ。</li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="no">1</span>まず全体像 — 各コンポーネントの役割</h2>
+  <div class="arch">
+┌──────────────┐   ①consumer key      ┌─────────────────────┐   ③provider key      ┌──────────────────┐
+│  OpenCode    │  (ユーザー個別・      │   AI Gateway         │  (本物のキー。       │  Model Studio     │
+│  (開発者端末) │   短命・失効可能)     │  (雲原生API網関)      │   端末には出さない)   │  Qwen / DashScope │
+│              │ ───────────────────▶ │                      │ ──────────────────▶ │                  │
+│ baseURL =    │      HTTPS           │ ・consumer認証        │      HTTPS          │ ・qwen3-coder等   │
+│  gateway URL │                      │ ・レート/トークン制限   │                     │ ・リージョン選択    │
+└──────────────┘                      │ ・モデル許可リスト     │                     └──────────────────┘
+                                      │ ・コンテンツ検査       │
+                                      │ ・SLSへ監査ログ       │            ┌──────────────────┐
+                                      │        ▲             │ ②起動時に   │  KMS              │
+                                      └────────┼─────────────┘  取得       │  Secrets Manager  │
+                                               └───────────────────────── │ ・キー保管/暗号化   │
+                                                                          │ ・ローテーション     │
+                                                                          │ ・RAM最小権限      │
+                                                                          └──────────────────┘</div>
+  <div class="tablewrap"><table>
+    <tr><th>コンポーネント</th><th>役割</th><th>これが無いと何が起きるか</th></tr>
+    <tr>
+      <td><strong>OpenCode</strong></td>
+      <td>コーディングエージェント（クライアント）。プロンプトとしてコードを送信する側。</td>
+      <td>—（利用の主体）</td>
+    </tr>
+    <tr>
+      <td><strong>Qwen (Model Studio / DashScope)</strong></td>
+      <td>モデル提供元。qwen3-coder 等をOpenAI互換APIで提供。</td>
+      <td>—（推論の主体）</td>
+    </tr>
+    <tr>
+      <td><strong>AI Gateway</strong></td>
+      <td>全LLMトラフィックの関所。認証・クォータ・モデル許可リスト・コンテンツ検査・監査ログ。</td>
+      <td>各開発者が本物のAPIキーを直接持ち、利用状況が見えない「野良利用」状態になる。キー漏洩時に誰の分か特定できず、全体を失効するしかない。</td>
+    </tr>
+    <tr>
+      <td><strong>KMS (Secrets Manager)</strong></td>
+      <td>Model Studio APIキーの保管・暗号化・ローテーション。Gatewayが実行時に取得。</td>
+      <td>キーが設定ファイルや環境変数に平文で散在。ローテーション時に全設定ファイルを手作業で更新。</td>
+    </tr>
+  </table></div>
+  <p>ポイントは<strong>「キーの2段構造」</strong>。開発者に配るのは Gateway が発行する
+  <em>consumer key</em>（個人単位・失効可能・権限限定）であり、Model Studio の
+  <em>provider key</em>（本物）は KMS → Gateway の間でしか動かない。
+  開発者の端末が1台マルウェアに感染しても、失うのはその人の consumer key だけで、
+  Gateway 側で即座に失効できる。</p>
+</section>
+
+<section>
+  <h2><span class="no">2</span>なぜこの構成が「ベスプラ」と評価されるのか</h2>
+  <h3>2-1. 業界標準パターンとの対応</h3>
+  <p>この構成は特定ベンダーの独自案ではなく、各社が同じ形で推奨しているパターン:</p>
+  <div class="tablewrap"><table>
+    <tr><th>レイヤ</th><th>今回の構成</th><th>AWSでの同型</th><th>汎用OSSでの同型</th></tr>
+    <tr><td>クライアント</td><td>OpenCode</td><td>OpenCode / Claude Code</td><td>同左</td></tr>
+    <tr><td>LLM関所</td><td>Alibaba Cloud AI Gateway (Higressベース)</td><td>API Gateway + Lambda / ALB</td><td>LiteLLM Proxy, Kong AI Gateway</td></tr>
+    <tr><td>モデル</td><td>Qwen (Model Studio)</td><td>Bedrock (Claude等)</td><td>任意</td></tr>
+    <tr><td>秘密管理</td><td>KMS Secrets Manager</td><td>Secrets Manager + KMS</td><td>Vault</td></tr>
+  </table></div>
+
+  <h3>2-2. 集中管理で得られるセキュリティ機能</h3>
+  <ul>
+    <li><strong>認証・認可の一元化</strong> — Gateway の consumer 認証で「誰が使えるか」を1箇所で制御。退職者対応は consumer key の失効1回で完了。</li>
+    <li><strong>レート制限・トークンクォータ</strong> — ユーザー/チーム別に上限を設定。暴走エージェントやキー悪用による課金爆発を防ぐ。Alibaba Cloud AI Gateway はテナント別のスロットリング割当をサポート。</li>
+    <li><strong>モデル許可リスト</strong> — 承認済みモデル（例: qwen3-coder のみ）以外への呼び出しをブロック。シャドーAI対策。</li>
+    <li><strong>コンテンツ検査</strong> — Gateway 層でリクエスト/レスポンスの内容検査（コンテンツセーフティ連携）を挟める。中国リージョンでは事実上必須（生成AIコンテンツ規制対応）。</li>
+    <li><strong>監査ログ</strong> — 全プロンプト・全レスポンスのメタデータ（必要なら本文も）を SLS (Simple Log Service) に集約。インシデント時に「何のコードが外に出たか」を追跡できる。</li>
+    <li><strong>キーの秘匿とローテーション</strong> — provider key は KMS の generic secret として保管。ローテーションしてもクライアント側の変更ゼロ（Gateway が新バージョンを取得するだけ）。</li>
+  </ul>
+
+  <h3>2-3. 逆に、この構成で守れないもの</h3>
+  <div class="caution">
+    Gateway と KMS は<strong>「鍵と経路」</strong>を守る仕組みであって、<strong>「何を送るか」</strong>は守らない。
+    開発者が秘密情報（認証情報・顧客データ・非公開コード）をプロンプトに貼れば、それは正規の経路で正規に送信される。
+    ここは <strong>送信前のシークレットスキャン（gitleaks等のフック）</strong>、<strong>ログのマスキング</strong>、
+    <strong>利用ポリシーの教育</strong>で補完する必要がある（§5参照）。
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">3</span>コンポーネント別・セキュリティベスプラ設定</h2>
+
+  <h3>3-1. OpenCode（クライアント側） <span class="pill warn">最も漏れやすい層</span></h3>
+  <ul>
+    <li><strong>キーの平文保存に注意</strong> — <code>opencode auth login</code> で登録したキーは
+      <code>~/.local/share/opencode/auth.json</code> に<strong>平文</strong>で保存される。ここに置くのは
+      失効可能な consumer key だけにする（provider key は絶対に置かない）。</li>
+    <li><strong>設定ファイルにキーをハードコードしない</strong> — <code>opencode.json</code> の
+      <code>options.apiKey</code> には <code>{env:VAR}</code> または <code>{file:path}</code> 参照を使う。
+      ※ カスタムプロバイダの <code>apiKey</code> では <code>{env:...}</code> が解決されない既知の問題があり
+      （<a href="https://github.com/anomalyco/opencode/issues/19946">issue #19946</a>）、
+      <strong>closed as not planned</strong>（修正予定なし）でクローズされている。したがってカスタムプロバイダでは
+      <code>{file:...}</code>（パーミッション600のファイル参照）を正式な方式として採用する。</li>
+    <li><strong>baseURL は Gateway のみ</strong> — DashScope 直エンドポイントを設定に残さない。
+      直接経路が残っていると Gateway の統制が無意味になる。</li>
+    <li><strong>share 機能は無効化</strong> — セッション共有はプロンプト（＝コード）を外部URLに公開する。
+      <code>"share": "disabled"</code> を維持。</li>
+    <li><strong>permission 設定で破壊的操作を制限</strong> — bash 実行の deny/ask 設定を維持。</li>
+  </ul>
+  <pre><code>// opencode.json — Gateway経由のQwen接続例（キーはファイル参照）
+{
+  "$schema": "https://opencode.ai/config.json",
+  "share": "disabled",
+  "provider": {
+    "qwen-gw": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Qwen via AI Gateway",
+      "options": {
+        "baseURL": "https://ai-gw.example.internal/v1",
+        "apiKey": "{file:~/.config/opencode/gw-consumer-key}"   // chmod 600
+      },
+      "models": { "qwen3-coder-plus": { "name": "Qwen3 Coder Plus" } }
+    }
+  }
+}</code></pre>
+
+  <h3>3-2. AI Gateway（関所） <span class="pill ok">統制の要</span></h3>
+  <ul>
+    <li><strong>consumer 認証を必須化</strong> — 匿名アクセス不可。consumer key は個人単位で発行し、共有キーを作らない（監査で個人を特定できなくなる）。</li>
+    <li><strong>レート制限 + トークンクォータ</strong> — 個人別・チーム別に設定。異常な消費量のアラートを SLS/CloudMonitor で設定。</li>
+    <li><strong>モデル許可リスト</strong> — ルーティング設定で承認済みモデルのみ通す。</li>
+    <li><strong>コンテンツセーフティ検査</strong> — 必要に応じてリクエスト/レスポンス検査を有効化（中国リージョンでは規制上重要）。</li>
+    <li><strong>アクセスログを SLS へ</strong> — 最低限メタデータ（consumer、モデル、トークン数、時刻、ステータス）。注意: AI Gateway のログ配信を有効にすると<strong>リクエスト本文まで記録される</strong>ため、マスキングと保持期間を先に決めてから有効化する（§5-3）。</li>
+    <li><strong>IP allowlist / プライベート接続</strong> — 社内ネットワーク/VPNからのみ受け付ける。Gateway→Model Studio 間は <strong>PrivateLink が公式サポート</strong>されており（エンドポイントサービス <code>com.aliyuncs.dashscope</code>）、インターネットを経由せず閉域で接続できる。※シンガポール・北京リージョンのみ対応、米国(バージニア)は非対応。</li>
+    <li><strong>可用性</strong> — Gateway は単一障害点になるため、マルチゾーン構成とフォールバック（別モデル/別リージョン）を設計しておく。</li>
+  </ul>
+
+  <h3>3-3. KMS Secrets Manager（鍵庫） <span class="pill ok">provider key はここだけ</span></h3>
+  <ul>
+    <li><strong>generic secret として保管</strong> — Model Studio APIキーは KMS の汎用シークレットに格納し、Gateway は起動時/実行時に <code>GetSecretValue</code> で取得。設定ファイル・イメージ・環境変数に焼き込まない。</li>
+    <li><strong>ローテーションの自動化</strong> — KMS 組み込みの自動ローテーションは dynamic secrets（RDS/RAM/ECS）のみで、APIキーのような<strong>汎用シークレットは対象外</strong>。Function Compute の定期実行で「Model Studio 新キー発行 → PutSecretValue → 旧キー無効化」を自前で組む（90日以内目安）。</li>
+    <li><strong>RAM 最小権限</strong> — <code>GetSecretValue</code> できるのは Gateway 用の RAM ロールのみ。人間のアカウントには読み取り権限を付けない。長期 AccessKey は使わず、インスタンスRAMロール/STSで。</li>
+    <li><strong>監査</strong> — KMS は ActionTrail と統合済みで、<code>GetSecretValue</code> を含む全API呼び出しが記録される（DescribeRegions を除く）。デフォルトの照会は過去90日までのため、<strong>証跡(トレイル)を作成して SLS/OSS に配信</strong>し長期保存する。想定外のプリンシパルからの <code>GetSecretValue</code> にアラートを設定。</li>
+  </ul>
+
+  <h3>3-4. Qwen / Model Studio（モデル側） <span class="pill warn">リージョンと契約を確認</span></h3>
+  <ul>
+    <li><strong>リージョン選択 = データ主権の選択</strong> — Model Studio はシンガポール（ap-southeast-1）と北京を軸に、米国(バージニア)等の複数リージョンで提供（最新の提供リージョンは公式ドキュメントで確認）。国際版は一般に Alibaba Cloud 中国とは別法人（シンガポール法人）との契約となり、非中国企業のデータレジデンシー整理がしやすい（契約主体は自社の注文書・DPAで確認する）。<strong>日本企業なら通常は国際版（シンガポール等）エンドポイント</strong>を選び、中国リージョンとの混在を避ける。</li>
+    <li><strong>学習利用・保持ポリシーの確約を取る</strong> — 「入力データがモデル学習に使われないこと」「ログ保持期間」は公開ドキュメントだけで判断せず、<strong>契約・DPA(データ処理契約)で明文化</strong>する。ここが曖昧なままだと、他がどれだけ固くてもベスプラとは言えない。</li>
+    <li><strong>ワークスペース分離</strong> — APIキーの権限は<strong>所属ワークスペースで決まる</strong>（同一ワークスペース内のキーは全て同権限）。用途別（本番/検証）にワークスペースと APIキーを分け、キーのスコープを最小化。</li>
+    <li><strong>APIキー自体の保護機能を使う</strong> — Model Studio はキーへの <strong>IP/CIDR 許可リスト</strong>とモデル/アプリ単位のアクセス範囲を設定できる（Gateway の固定IPと承認モデルだけに絞れば、provider key が漏れても悪用範囲を狭められる）。このカスタム権限制御は US (Virginia) リージョンでは非対応。APIキーは自動失効しないため、長期キーは定期ローテーションを前提にし、一時キー（60秒有効）も用途があれば活用。</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="no">4</span>代替構成との比較 — Gateway は本当に要るのか</h2>
+  <div class="tablewrap"><table>
+    <tr><th>構成</th><th>セキュリティ</th><th>運用負荷</th><th>向いているケース</th></tr>
+    <tr>
+      <td><strong>OpenCode → DashScope 直結</strong><br>（Gatewayなし）</td>
+      <td><span class="pill bad">低</span> 各端末が provider key を保持。利用の可視化・失効・クォータ不可。</td>
+      <td>最小</td>
+      <td>個人利用・PoC のみ。組織利用では非推奨。</td>
+    </tr>
+    <tr>
+      <td><strong>今回の構成</strong><br>OpenCode → AI Gateway → Qwen ＋ KMS</td>
+      <td><span class="pill ok">高</span> 鍵の2段構造・集中監査・クォータ・モデル統制。</td>
+      <td>中（マネージドなので Gateway 自体の運用は軽い）</td>
+      <td>Alibaba Cloud を既に使っている組織での標準解。<strong>今回の推奨。</strong></td>
+    </tr>
+    <tr>
+      <td><strong>自前 LiteLLM Proxy 等</strong><br>（OSSゲートウェイ自運用）</td>
+      <td><span class="pill warn">中〜高</span> 機能は同等以上だがパッチ適用・可用性が自責。</td>
+      <td>高</td>
+      <td>マルチクラウドで複数プロバイダを束ねたい、細かいカスタムが必要な場合。</td>
+    </tr>
+    <tr>
+      <td><strong>マルチプロバイダ構成</strong><br>（Gateway配下に Qwen + 他モデル）</td>
+      <td><span class="pill ok">高</span> 今回の構成の自然な拡張。Gateway があるからこそ後から足せる。</td>
+      <td>中</td>
+      <td>用途別にモデルを使い分けたい場合。Gateway 導入の隠れた利点。</td>
+    </tr>
+  </table></div>
+  <p>つまり <strong>Gateway の有無が「個人のツール」と「組織のインフラ」の分岐点</strong>。
+  KMS は Gateway とセットで初めて意味を持つ（Gateway なしで KMS に鍵を入れても、結局取り出したキーが各端末に散る）。</p>
+</section>
+
+<section>
+  <h2><span class="no">5</span>残存リスクと補完策 — 4点セットでは守れない部分</h2>
+
+  <h3>5-1. 端末上の consumer key <span class="pill warn">残存</span></h3>
+  <p>KMS は provider key を守るが、開発者端末の consumer key は依然として平文
+  (<code>auth.json</code> または設定参照先ファイル)。補完策:</p>
+  <ul>
+    <li>consumer key を短命化・定期再発行（Gateway 側で期限を設定できるなら90日以内）</li>
+    <li>ファイルパーミッション 600、ホームディレクトリの暗号化</li>
+    <li>漏洩を前提に「失効までの手順と所要時間」をあらかじめ演習</li>
+  </ul>
+
+  <h3>5-2. プロンプト経由のデータ流出 <span class="pill bad">最大の残存リスク</span></h3>
+  <p>コーディングエージェントは<strong>リポジトリの中身を自律的に読んでプロンプトに含める</strong>。
+  つまり「何が送られるか」を人間が毎回見ているわけではない。補完策:</p>
+  <ul>
+    <li>リポジトリに秘密情報を置かない前提を徹底（gitleaks/trufflehog の pre-commit フック）</li>
+    <li>OpenCode の対象ディレクトリを業務リポジトリに限定し、<code>~/.ssh</code> や認証情報ディレクトリを読ませない</li>
+    <li>送信可能なコード資産の分類（機密区分の高いリポジトリでは利用禁止 or オンプレモデル）</li>
+  </ul>
+
+  <h3>5-3. 監査ログ自体が新たな機密の山 <span class="pill warn">設計時に決める</span></h3>
+  <p>SLS にプロンプト本文を保存すると、そこに<strong>社内コードが集積</strong>する。
+  ログの閲覧権限・保持期間・マスキングを Gateway 導入と同時に決める。
+  「とりあえず全文ログ」は後で消せない負債になる。</p>
+
+  <h3>5-4. Gateway 迂回（シャドー利用）</h3>
+  <p>開発者が個人キーで DashScope や他社APIを直接叩けば統制は無意味。補完策:
+  egress 制御（プロキシ/ファイアウォールで LLM API ドメインへの直接アクセスを Gateway 経由に限定）と、
+  経費精算・SaaS棚卸しでの野良サブスク検出。</p>
+
+  <h3>5-5. サプライチェーン</h3>
+  <p>OpenCode 本体・プラグイン・MCPサーバーは npm 供給物。バージョン固定と更新前レビュー、
+  信頼できない MCP サーバーを追加しない運用を維持する。</p>
+</section>
+
+<section>
+  <h2><span class="no">6</span>導入チェックリスト</h2>
+  <h3>Phase 1 — 鍵と経路（これが最低ライン）</h3>
+  <ul class="check">
+    <li>Model Studio APIキー(provider key)を KMS generic secret に格納し、平文の設置箇所をゼロにした</li>
+    <li>provider key に IP/CIDR 許可リストとモデル/アプリのアクセス範囲を設定した（US Virginia では非対応のため代替統制を明記）</li>
+    <li>KMS の <code>GetSecretValue</code> 権限を Gateway 用 RAM ロールのみに限定した</li>
+    <li>AI Gateway で consumer 認証を必須化し、個人単位で consumer key を発行した</li>
+    <li>OpenCode の baseURL を Gateway のみにし、DashScope 直結設定を削除した</li>
+    <li>OpenCode の <code>share</code> を disabled にした</li>
+  </ul>
+  <h3>Phase 2 — 統制と可視化</h3>
+  <ul class="check">
+    <li>ユーザー/チーム別のレート制限・トークンクォータを設定した</li>
+    <li>モデル許可リストを設定した（承認済みモデルのみ）</li>
+    <li>Gateway アクセスログを SLS に送り、閲覧権限・保持期間・マスキング方針を文書化した</li>
+    <li>ActionTrail で KMS/Gateway の管理操作を監査対象にした</li>
+    <li>異常消費（トークン急増・深夜利用等）のアラートを設定した</li>
+  </ul>
+  <h3>Phase 3 — ライフサイクルと契約</h3>
+  <ul class="check">
+    <li>provider key のローテーションを Function Compute で自動化した（90日以内）</li>
+    <li>consumer key の失効手順を文書化し、退職・端末紛失フローに組み込んだ</li>
+    <li>Model Studio の学習不使用・ログ保持期間を契約/DPAで確認した</li>
+    <li>利用リージョン（国際版シンガポール等）を確定し、データレジデンシー方針と整合させた</li>
+    <li>gitleaks 等の pre-commit シークレットスキャンを対象リポジトリに導入した</li>
+    <li>egress 制御で LLM API への直接アクセスを Gateway 経由に限定した</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="no">7</span>参考リンク</h2>
+  <ul>
+    <li><a href="https://www.alibabacloud.com/help/en/api-gateway/ai-gateway/current-limiting">AI Gateway — Throttling (Alibaba Cloud Docs)</a></li>
+    <li><a href="https://www.alibabacloud.com/help/en/model-studio/what-is-model-studio">What is Model Studio (Alibaba Cloud Docs)</a></li>
+    <li><a href="https://www.alibabacloud.com/help/en/model-studio/get-api-key">Model Studio — How to obtain an API key</a></li>
+    <li><a href="https://www.alibabacloud.com/help/en/kms/key-management-service/user-guide/secret-management-overview">KMS Secrets Manager — Overview</a></li>
+    <li><a href="https://www.alibabacloud.com/help/en/kms/key-management-service/use-cases/use-function-compute-to-rotate-generic-secrets">KMS — Rotate generic secrets with Function Compute</a></li>
+    <li><a href="https://opencode.ai/docs/providers/">OpenCode — Providers / custom baseURL</a></li>
+    <li><a href="https://opencode.ai/docs/config/">OpenCode — Config ({env:} / {file:} 参照)</a></li>
+    <li><a href="https://github.com/anomalyco/opencode/issues/19946">OpenCode issue #19946 — {env:} が apiKey で解決されない（closed as not planned）</a></li>
+    <li><a href="https://www.alibabacloud.com/help/en/model-studio/qwen-coder">Model Studio — Qwen-Coder model capabilities (qwen3-coder-plus)</a></li>
+    <li><a href="https://github.com/alibaba/higress">Higress — Alibaba の AI Native API Gateway (OSS。クラウド版 Cloud-Native API Gateway の基盤)</a></li>
+    <li><a href="https://www.alibabacloud.com/help/en/api-gateway/ai-gateway/user-guide/consumer-authentication">AI Gateway — Consumer authentication</a></li>
+    <li><a href="https://www.alibabacloud.com/help/en/api-gateway/ai-gateway/user-guide/enable-gateway-log-delivery">AI Gateway — Enable log delivery (SLS)</a></li>
+    <li><a href="https://www.alibabacloud.com/help/en/model-studio/access-model-studio-through-privatelink">Model Studio — Access via PrivateLink</a></li>
+    <li><a href="https://www.alibabacloud.com/help/en/kms/key-management-service/support/use-actiontrail-to-query-kms-event-logs">KMS — Use ActionTrail to query KMS event logs</a></li>
+  </ul>
+</section>
+
+</main>
+<footer>
+  <p>作成: 2026-07-04 ｜ 更新: 2026-07-07 ｜ 対象: OpenCode + Qwen (Alibaba Cloud Model Studio) + AI Gateway + KMS 構成のセキュリティ設計 ｜
+  本ガイドの Alibaba Cloud 機能仕様は公開ドキュメントに基づく。契約条件（学習不使用・保持期間）は必ず自社契約で確認のこと。</p>
+</footer>
+</body>
+</html>
